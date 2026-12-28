@@ -1,0 +1,18 @@
+{
+  ".url": {
+    "inkdok.main": {
+      "title": "InkDok",
+      "desc": "Kindle 图书管理台（通过飞牛统一网关安全访问）",
+      "icon": "images/icon_{0}.png",
+      "type": "iframe",
+      "protocol": "",
+      "gatewayPrefix": "/app/inkdok",
+      "gatewaySocket": "app.sock",
+      "url": "/app/inkdok/admin",
+      "allUsers": false,
+      "control": {
+        "accessPerm": "readonly"
+      }
+    }
+  }
+}

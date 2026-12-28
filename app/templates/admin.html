@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="{{ 'en' if lang == 'en' else 'zh-CN' }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ site_name }} · {{ 'Admin' if lang == 'en' else '管理台' }}</title>
+<style>
+  :root {
+    --paper: #f4f3ef;
+    --card: #ffffff;
+    --surface: #ffffff;
+    --soft: #f7f6f2;
+    --ink: #1a1a18;
+    --muted: #62615b;
+    --rule: #e6e3dc;
+    --line: #e6e3dc;
+    --border: #d4d1c9;
+    --accent: #1a1a18;
+    --accent-dark: #33322e;
+    --accent-text: #ffffff;
+    --ok-bg: #eef5f0;
+    --ok-text: #1f5a3a;
+    --err-bg: #f9eeee;
+    --err-text: #8c2d2d;
+    --warn-bg: #f8f2e4;
+    --warn-text: #7a5818;
+    --code-bg: #f0eee9;
+    --serif: "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", "STSong", Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  }
+  body.dark {
+    --paper: #111110;
+    --card: #191917;
+    --surface: #191917;
+    --soft: #21211e;
+    --ink: #ecebe6;
+    --muted: #9e9c93;
+    --rule: #2d2c28;
+    --line: #2d2c28;
+    --border: #3a3934;
+    --accent: #ecebe6;
+    --accent-dark: #ffffff;
+    --accent-text: #191917;
+    --ok-bg: #182b20;
+    --ok-text: #7cc49b;
+    --err-bg: #321b1b;
+    --err-text: #e09191;
+    --warn-bg: #2e2615;
+    --warn-text: #dfc07f;
+    --code-bg: #252420;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: var(--sans);
+    background: var(--paper);
+    color: var(--ink);
+    margin: 0;
+    padding: 24px 18px 48px;
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; }
+  .masthead {
+    padding: 10px 0 18px;
+    border-bottom: 1px solid var(--rule);
+    margin-bottom: 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .masthead h1 {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--ink);
+  }
+  .sub-rule { display: none; }
+  .btn {
+    display: inline-block;
+    padding: 7px 14px;
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: var(--accent-text);
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    border-radius: 0;
+    transition: opacity 0.12s ease;
+  }
+  .btn:hover { opacity: 0.88; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .hdr-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    text-decoration: none;
+    border-radius: 0;
+    box-sizing: border-box;
+    transition: border-color 0.12s ease, background 0.12s ease, color 0.12s ease;
+  }
+  .hdr-icon-btn:focus { outline: none; }
+  @media (hover: hover) { .hdr-icon-btn:hover:not(:disabled) { border-color: var(--ink); } }
+  .hdr-icon-btn:active:not(:disabled) { border-color: var(--ink); }
+  .hdr-icon-btn.hdr-save { background: var(--accent); border-color: var(--accent); color: var(--card); }
+  .hdr-icon-btn.hdr-save:disabled { background: var(--card); border-color: var(--border); color: var(--muted); opacity: 1; cursor: not-allowed; }
+  .setting-row form .btn { min-width: 56px; text-align: center; box-sizing: border-box; }
+  .icon-act-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    box-sizing: border-box;
+    border-radius: 0;
+    text-decoration: none;
+  }
+  .icon-act-btn:focus { outline: none; }
+  @media (hover: hover) { .icon-act-btn:hover { border-color: var(--ink); color: var(--ink); } }
+  .icon-act-btn.is-missing { border-style: dashed; border-color: var(--ink); color: var(--ink); }
+  .icon-act-btn.is-del:hover { border-color: var(--err-text); color: var(--err-text); }
+  .btn-light {
+    background: var(--card);
+    color: var(--ink);
+    border-color: var(--border);
+    font-weight: 500;
+  }
+  .btn-light:hover { border-color: var(--ink); opacity: 1; }
+  .btn-danger {
+    background: var(--card);
+    color: var(--err-text);
+    border-color: var(--err-text);
+    padding: 5px 10px;
+    font-size: 12.5px;
+  }
+  .btn-danger:disabled { opacity: 0.4; cursor: not-allowed; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    padding: 18px 22px;
+    margin-bottom: 16px;
+  }
+  .card h2 {
+    margin: 0 0 10px 0;
+    font-family: var(--serif);
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 8px;
+  }
+  .notice {
+    padding: 10px 14px;
+    background: var(--ok-bg);
+    color: var(--ok-text);
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--ok-text);
+    font-size: 13px;
+    margin-bottom: 16px;
+  }
+  .settings-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+    margin-top: 10px;
+  }
+  .setting-item {
+    border: 1px solid var(--rule);
+    background: var(--soft);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .setting-item label { font-size: 13px; font-weight: 600; }
+  .setting-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .text-input {
+    flex: 1;
+    min-width: 140px;
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 13px;
+    border-radius: 0;
+  }
+  .text-input:focus { outline: none; border-color: var(--ink); }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .stat-box {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    padding: 14px 18px;
+  }
+  .stat-label { font-size: 12px; color: var(--muted); }
+  .stat-value {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.3;
+    margin-top: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+  .upload-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+  .upload-progress { display: none; margin-top: 12px; }
+  .upload-progress.active { display: block; }
+  .upload-bar-track { width: 100%; height: 6px; background: var(--rule); overflow: hidden; }
+  .upload-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.12s linear; }
+  .upload-bar-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .upload-queue { margin-top: 10px; border-top: 1px solid var(--rule); display: none; }
+  .upload-queue.active { display: block; }
+  .upload-q-item { padding: 8px 0; border-bottom: 1px solid var(--rule); }
+  .upload-q-head { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; align-items: baseline; }
+  .upload-q-name { word-break: break-all; font-weight: 500; }
+  .upload-q-state { flex-shrink: 0; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .upload-q-bar { width: 100%; height: 4px; background: var(--rule); margin-top: 5px; overflow: hidden; }
+  .upload-q-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.1s linear; }
+
+  .file-picker-native {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .file-picker-label {
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+  }
+  .file-picker-name {
+    font-size: 12.5px;
+    color: var(--muted);
+    max-width: 240px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  input[type="file"] {
+    flex: 1; min-width: 220px; padding: 8px 10px;
+    border: 1px dashed var(--border); background: var(--soft);
+    color: var(--ink); font-family: var(--sans); font-size: 13px;
+  }
+  .filter-bar {
+    margin: 10px 0 8px; padding: 9px 12px; background: var(--soft);
+    border: 1px solid var(--rule); font-size: 13px; line-height: 2;
+  }
+  .pill-link {
+    display: inline-block; padding: 1px 9px; margin: 0 4px 2px 0;
+    border: 1px solid var(--rule); background: var(--card);
+    color: var(--ink); text-decoration: none; font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .pill-link.active {
+    background: var(--accent); color: var(--accent-text); border-color: var(--accent);
+    font-weight: 600;
+  }
+  .batch-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 10px; margin: 8px 0;
+    padding: 9px 12px; background: var(--soft); border: 1px solid var(--rule); font-size: 13px;
+  }
+  .batch-bar label { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 6px; }
+  th, td {
+    text-align: left; padding: 12px 8px;
+    border-bottom: 1px solid var(--rule); vertical-align: top;
+  }
+  th {
+    font-size: 12px; color: var(--muted); font-weight: 600;
+    border-bottom: 1px solid var(--ink);
+  }
+  .badge { display: inline-block; padding: 2px 8px; font-size: 11.5px; border: 1px solid currentColor; font-weight: 500; }
+  .b-ready { background: var(--ok-bg); color: var(--ok-text); }
+  .b-conv { background: var(--warn-bg); color: var(--warn-text); }
+  .b-err { background: var(--err-bg); color: var(--err-text); }
+  .edit-input {
+    width: 100%; padding: 6px 9px; font-size: 13px; font-family: var(--sans);
+    border: 1px solid var(--rule); background: var(--soft); color: var(--ink); margin-bottom: 6px;
+    border-radius: 0;
+  }
+  .edit-input:focus { outline: none; border-color: var(--ink); background: var(--card); }
+  .hint { font-size: 12px; line-height: 1.6; color: var(--muted); margin: 4px 0 0 0; word-break: normal; overflow-wrap: break-word; }
+  .table-scroll { overflow-x: auto; }
+  code { font-family: "SFMono-Regular", Menlo, Consolas, monospace; font-size: 12px; background: var(--code-bg); padding: 1px 5px; }
+  .modal-mask {
+    position: fixed; inset: 0; background: rgba(15, 14, 13, 0.55);
+    display: none; align-items: center; justify-content: center; z-index: 200; padding: 16px;
+  }
+  .modal-mask.open { display: flex; }
+  .modal-box {
+    background: var(--card); border: 1px solid var(--ink); max-width: 440px; width: 100%;
+    padding: 20px 22px; box-shadow: 0 18px 40px rgba(0,0,0,0.22);
+  }
+  .modal-box h3 { margin: 0 0 8px 0; font-family: var(--serif); font-size: 18px; color: var(--err-text); }
+  .modal-box p { margin: 0 0 12px 0; font-size: 14px; }
+  .modal-list {
+    margin: 0 0 16px 0; padding: 8px 12px; max-height: 140px; overflow-y: auto;
+    background: var(--soft); border: 1px solid var(--rule); font-size: 13px; color: var(--muted);
+  }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+  .tag-chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 0 6px; }
+  .tag-chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 7px; font-size: 11.5px;
+    border: 1px solid var(--rule); background: var(--soft); color: var(--ink);
+  }
+  .tag-chip button {
+    border: none; background: transparent; color: var(--err-text);
+    font-weight: bold; cursor: pointer; padding: 0; font-size: 12px; line-height: 1;
+  }
+  .tag-add-row { display: flex; gap: 5px; align-items: center; margin-bottom: 5px; }
+  .tag-add-row input {
+    flex: 1; min-width: 90px; padding: 5px 8px; font-size: 12px;
+    font-family: var(--sans); border: 1px solid var(--rule); background: var(--soft); color: var(--ink);
+  }
+  .tag-add-row input:focus { outline: none; border-color: var(--ink); background: var(--card); }
+  .tag-suggest { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+  .tag-suggest button {
+    padding: 1px 6px; font-size: 11px; font-family: var(--sans);
+    border: 1px dashed var(--border); background: transparent; color: var(--muted); cursor: pointer;
+  }
+  .tag-suggest button:hover { border-color: var(--ink); color: var(--ink); }
+  .admin-cover-thumb {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 74px;
+    height: 111px;
+    margin-top: 8px;
+    padding: 0;
+    border: 1px solid var(--border);
+    background: var(--soft);
+    color: var(--muted);
+    cursor: pointer;
+    overflow: hidden;
+    font-size: 11px;
+    line-height: 1.25;
+    text-align: center;
+  }
+  .admin-cover-thumb:hover { border-color: var(--ink); color: var(--ink); }
+  .admin-cover-thumb.is-missing { border-style: dashed; }
+  .admin-cover-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .save-float-btn {
+    position: fixed;
+    right: 20px;
+    top: 50%;
+    transform: translateY(-50%) translateX(12px);
+    z-index: 90;
+    padding: 10px 14px;
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: var(--accent-text);
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border-radius: 0;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
+    white-space: nowrap;
+  }
+  .save-float-btn.show {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(-50%) translateX(0);
+  }
+  .save-float-btn.show:hover:not(:disabled) { opacity: 0.9; }
+  .save-float-btn.show:disabled { opacity: 0.45; cursor: not-allowed; }
+</style>
+</head>
+<body class="{% if theme == 'dark' %}dark{% endif %}">
+<div class="wrap">
+  <div class="masthead" style="justify-content:flex-end;">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <form method="post" action="{{ base_prefix }}/admin/settings/lang" style="display:inline-flex;margin:0;">
+        <input type="hidden" name="lang" value="{{ 'zh' if lang == 'en' else 'en' }}">
+        <button type="submit" class="hdr-icon-btn" aria-label="{{ '切换为中文' if lang == 'en' else 'Switch to English' }}" title="{{ '切换为中文' if lang == 'en' else 'Switch to English' }}" style="display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;font-size:12px;font-weight:600;box-sizing:border-box;">{{ '中' if lang == 'en' else 'EN' }}</button>
+      </form>
+      <form method="post" action="{{ base_prefix }}/admin/settings/theme" style="display:inline-flex;margin:0;">
+        <input type="hidden" name="theme" value="{{ 'light' if theme == 'dark' else 'dark' }}">
+        <button type="submit" class="hdr-icon-btn" aria-label="{{ 'Toggle theme' if lang == 'en' else '切换深浅色模式' }}" title="{{ 'Toggle theme' if lang == 'en' else '切换深浅色模式' }}" style="display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;box-sizing:border-box;">{% if theme == 'dark' %}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>{% else %}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>{% endif %}</button>
+      </form>
+      <a class="hdr-icon-btn" href="{{ base_prefix }}/admin" aria-label="{{ 'Refresh' if lang == 'en' else '刷新' }}" title="{{ 'Refresh' if lang == 'en' else '刷新' }}" style="display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></a>
+      <button type="button" class="hdr-icon-btn hdr-save" id="save-all-btn" onclick="saveAllEdits()" disabled aria-label="{{ 'Save Changes' if lang == 'en' else '保存本页修改' }}" title="{{ 'Save Changes' if lang == 'en' else '保存本页修改' }}" style="display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></button>
+    </div>
+  </div>
+  <div class="sub-rule"></div>
+
+  {% if msg %}
+    <div class="notice">{{ msg }}</div>
+  {% endif %}
+  <div id="batch-save-msg" class="notice" style="display:none;"></div>
+
+  <div class="card">
+    <h2>{{ 'Settings' if lang == 'en' else '设置' }}</h2>
+    <div class="settings-grid">
+      <div class="setting-item">
+        <label>{{ 'Site Title' if lang == 'en' else '网站名称' }}</label>
+        <form method="post" action="{{ base_prefix }}/admin/settings/site" class="setting-row">
+          <input class="text-input" type="text" name="site_name" maxlength="30" value="{{ site_name }}" placeholder="{{ 'e.g. My Library' if lang == 'en' else '如：我的书架' }}">
+          <button type="submit" class="btn">{{ 'Save' if lang == 'en' else '保存' }}</button>
+        </form>
+      </div>
+
+      <div class="setting-item">
+        <label>{{ 'Comments' if lang == 'en' else '评语' }}</label>
+        <div class="setting-row">
+          <form method="post" action="{{ base_prefix }}/admin/settings/comments">
+            <input type="hidden" name="enabled" value="1">
+            <button type="submit" class="btn {% if not enable_comments %}btn-light{% endif %}">{{ 'On' if lang == 'en' else '开启' }}</button>
+          </form>
+          <form method="post" action="{{ base_prefix }}/admin/settings/comments">
+            <input type="hidden" name="enabled" value="0">
+            <button type="submit" class="btn {% if enable_comments %}btn-light{% endif %}">{{ 'Off' if lang == 'en' else '关闭' }}</button>
+          </form>
+        </div>
+      </div>
+      <div class="setting-item">
+        <label>{{ 'Covers' if lang == 'en' else '封面' }}</label>
+        <div class="setting-row">
+          <form method="post" action="{{ base_prefix }}/admin/settings/covers">
+            <input type="hidden" name="enabled" value="1">
+            <button type="submit" class="btn {% if not enable_covers %}btn-light{% endif %}">{{ 'On' if lang == 'en' else '开启' }}</button>
+          </form>
+          <form method="post" action="{{ base_prefix }}/admin/settings/covers">
+            <input type="hidden" name="enabled" value="0">
+            <button type="submit" class="btn {% if enable_covers %}btn-light{% endif %}">{{ 'Off' if lang == 'en' else '关闭' }}</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat-box"><div class="stat-label">{{ 'Ready' if lang == 'en' else '可下载' }}</div><div class="stat-value">{{ ready_count }}</div></div>
+    <div class="stat-box"><div class="stat-label">{{ 'Failed' if lang == 'en' else '转换失败' }}</div><div class="stat-value">{{ error_count }}</div></div>
+    <div class="stat-box"><div class="stat-label">{{ 'Target Format' if lang == 'en' else '目标格式' }}</div><div class="stat-value">{{ target_format }}</div></div>
+    <div class="stat-box">
+      <div class="stat-label">{{ 'Status' if lang == 'en' else '后台状态' }}</div>
+      <div class="stat-value">
+        {% if converter_status.busy %}<span style="font-size:14px;font-weight:600;">{{ 'Converting: ' if lang == 'en' else '转换中：' }}{{ converter_status.current_file }}</span>{% else %}{{ 'Idle' if lang == 'en' else '空闲' }}{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>{{ 'Upload Books' if lang == 'en' else '上传图书' }}</h2>
+    <p class="hint">{% if lang == 'en' %}You can also drop e-books into the watch folder (<code>{{ ingest_dir }}</code>); they will be converted to <b>{{ target_format }}</b> automatically. Supported formats: .epub .azw3 .mobi .azw .prc .txt .html .htm .pdf .docx .rtf .fb2.{% else %}也支持把电子书直接放进监控目录（容器内 <code>{{ ingest_dir }}</code>），后台会自动转成 <b>{{ target_format }}</b> 并入库。支持格式：.epub .azw3 .mobi .azw .prc .txt .html .htm .pdf .docx .rtf .fb2。{% endif %}</p>
+    <form id="upload-form" method="post" action="{{ base_prefix }}/admin/upload" enctype="multipart/form-data">
+      <div class="upload-row">
+        <input id="upload-files" class="file-picker-native" type="file" name="files" multiple required accept=".epub,.azw3,.mobi,.azw,.prc,.txt,.html,.htm,.pdf,.docx,.rtf,.fb2">
+      <label for="upload-files" class="btn btn-light file-picker-label">{{ 'Choose Files' if lang == 'en' else '选择文件' }}</label>
+      <span id="upload-file-name" class="file-picker-name">{{ 'No file chosen' if lang == 'en' else '未选择任何文件' }}</span>
+        <button id="upload-submit" class="btn" type="submit">{{ 'Upload & Convert' if lang == 'en' else '上传并转换' }}</button>
+      </div>
+      <div id="upload-queue" class="upload-queue"></div>
+      <div id="upload-progress" class="upload-progress">
+        <div class="upload-bar-track"><div id="upload-bar-fill" class="upload-bar-fill"></div></div>
+        <div class="upload-bar-meta">
+          <span id="upload-status-text">{{ 'Ready to upload…' if lang == 'en' else '准备上传…' }}</span>
+          <span id="upload-pct-text">0%</span>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>{% if lang == 'en' %}Books ({{ total_count }}){% else %}图书 ({{ total_count }}){% endif %}</h2>
+    <div class="filter-bar">
+      <div>
+        <input type="search" id="admin-search-input" class="text-input" placeholder="{{ 'Search title, author, tag…' if lang == 'en' else '搜索书名、作者、标签…' }}" oninput="filterAdminBooks(this.value)" style="width:100%;max-width:420px;">
+      </div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;">
+        <div>
+          <strong>{{ 'Sort: ' if lang == 'en' else '排序：' }}</strong>
+          <a class="pill-link {% if sort == 'newest' %}active{% endif %}" href="{{ base_prefix }}/admin?sort=newest{% if selected_author %}&author={{ selected_author | urlencode }}{% endif %}{% if selected_tags %}&tag={{ selected_tags | join(',') | urlencode }}{% endif %}">{{ 'Newest' if lang == 'en' else '最新收录' }}</a>
+          <a class="pill-link {% if sort == 'author' %}active{% endif %}" href="{{ base_prefix }}/admin?sort=author{% if selected_author %}&author={{ selected_author | urlencode }}{% endif %}{% if selected_tags %}&tag={{ selected_tags | join(',') | urlencode }}{% endif %}">{{ 'Author' if lang == 'en' else '按作者首字母' }}</a>
+          <a class="pill-link {% if sort == 'title' %}active{% endif %}" href="{{ base_prefix }}/admin?sort=title{% if selected_author %}&author={{ selected_author | urlencode }}{% endif %}{% if selected_tags %}&tag={{ selected_tags | join(',') | urlencode }}{% endif %}">{{ 'Title' if lang == 'en' else '按书名' }}</a>
+        </div>
+        {% if authors %}
+        <div style="display:inline-flex;align-items:center;gap:6px;">
+          <strong>{{ 'Author: ' if lang == 'en' else '作者：' }}</strong>
+          <select class="text-input" aria-label="{{ 'Filter by author' if lang == 'en' else '按作者筛选' }}" onchange="location.href=this.value" style="padding:4px 8px;min-width:150px;max-width:240px;">
+            <option value="{{ base_prefix }}/admin?sort={{ sort }}{% if selected_tags %}&tag={{ selected_tags | join(',') | urlencode }}{% endif %}" {% if not selected_author %}selected{% endif %}>{{ 'All authors' if lang == 'en' else '全部作者' }} ({{ authors | length }})</option>
+            {% for a in authors %}
+              <option value="{{ base_prefix }}/admin?sort={{ sort }}&author={{ a.name | urlencode }}{% if selected_tags %}&tag={{ selected_tags | join(',') | urlencode }}{% endif %}" {% if selected_author == a.name %}selected{% endif %}>{{ a.initial }} · {{ a.name }} ({{ a.count }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% endif %}
+        {% if no_cover_count and no_cover_count > 0 %}
+        <div>
+          <a class="pill-link {% if no_cover_only %}active{% endif %}" href="{{ base_prefix }}/admin?sort={{ sort }}{% if selected_author %}&author={{ selected_author | urlencode }}{% endif %}{% if selected_tags %}&tag={{ selected_tags | join(',') | urlencode }}{% endif %}{% if not no_cover_only %}&no_cover=1{% endif %}">{{ 'No cover' if lang == 'en' else '无封面' }} ({{ no_cover_count }})</a>
+        </div>
+        {% endif %}
+      </div>
+      {% if filter_tags %}
+      <div>
+        <strong>{{ 'Tags: ' if lang == 'en' else '标签（可多选）：' }}</strong>
+        <a class="pill-link {% if not selected_tags %}active{% endif %}" href="{{ base_prefix }}/admin?sort={{ sort }}{% if selected_author %}&author={{ selected_author | urlencode }}{% endif %}">{{ 'All' if lang == 'en' else '全部' }}</a>
+        {% for t in filter_tags %}
+          {% if t.name in selected_tags %}
+            {% set rem = selected_tags | reject("equalto", t.name) | list %}
+            <a class="pill-link active" href="{{ base_prefix }}/admin?sort={{ sort }}{% if selected_author %}&author={{ selected_author | urlencode }}{% endif %}{% if rem %}&tag={{ rem | join(',') | urlencode }}{% endif %}">{{ t.name }}({{ t.count }}) ×</a>
+          {% else %}
+            {% set add = selected_tags + [t.name] %}
+            <a class="pill-link" href="{{ base_prefix }}/admin?sort={{ sort }}{% if selected_author %}&author={{ selected_author | urlencode }}{% endif %}&tag={{ add | join(',') | urlencode }}">{{ t.name }}({{ t.count }})</a>
+          {% endif %}
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="batch-bar">
+      <label><input type="checkbox" id="select-all" onchange="toggleSelectAll(this.checked)"> {% if lang == 'en' %}Select page (<strong id="selected-count">0</strong> selected){% else %}全选本页（已选 <strong id="selected-count">0</strong> 本）{% endif %}</label>
+      <button type="button" class="btn btn-danger" id="batch-del-btn" disabled onclick="openBatchDeleteModal()">{{ 'Delete Selected' if lang == 'en' else '批量删除' }}</button>
+    </div>
+    <form id="batch-del-form" method="post" action="{{ base_prefix }}/admin/batch-delete" style="display:none;"></form>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:34px;">{{ 'Sel' if lang == 'en' else '选' }}</th>
+            <th style="width:88px;">{{ 'ID' if lang == 'en' else '编号' }}</th>
+            <th style="min-width:240px;">{% if lang == 'en' %}Title / Author{% if enable_comments %} / Comment{% endif %}{% else %}书名 / 作者{% if enable_comments %} / 评语{% endif %}{% endif %}</th>
+            <th>{{ 'Source File' if lang == 'en' else '原文件' }}</th>
+            <th>{{ 'Status / Size' if lang == 'en' else '状态 / 大小' }}</th>
+            <th style="width:120px;">{{ 'Actions' if lang == 'en' else '操作' }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for book in books %}
+          <tr>
+            <td><input type="checkbox" class="book-chk" value="{{ book.id }}" data-title="{{ book.title }}" onchange="syncBatchState()"></td>
+            <td>
+              <div style="display:flex;align-items:center;gap:3px;">
+                <span style="font-size:12px;color:var(--muted);">№</span>
+                <input type="number" id="id-in-{{ book.id }}" min="1" value="{{ book.id }}"
+                       oninput="markDirty({{ book.id }})"
+                       style="width:58px;padding:3px 5px;border:1px solid var(--border);background:var(--surface);color:var(--ink);font-size:12px;font-variant-numeric:tabular-nums;"
+                       title="{{ 'Click Save Changes after editing' if lang == 'en' else '修改后点右上角「保存本页修改」统一保存' }}">
+              </div>
+              <button type="button" id="cov-thumb-{{ book.id }}" class="admin-cover-thumb{% if book.cover_missing %} is-missing{% endif %}"
+                      onclick="triggerCoverUpload({{ book.id }})"
+                      title="{% if not book.cover_missing %}{{ 'Click to replace cover' if lang == 'en' else '点击更换封面' }}{% else %}{{ 'Click to upload cover' if lang == 'en' else '点击上传封面' }}{% endif %}">
+                {% if not book.cover_missing %}
+                  <img src="{{ base_prefix }}/cover/{{ book.id }}{% if book.cover_ver %}?v={{ book.cover_ver }}{% endif %}" alt="{{ book.title }}" loading="lazy" onerror="var p=this.parentNode;if(p){p.className='admin-cover-thumb is-missing';p.title='{{ 'Click to upload cover' if lang == 'en' else '点击上传封面' }}';p.innerHTML='<span>{{ 'No cover' if lang == 'en' else '无封面' }}</span>';}">
+                {% else %}
+                  <span>{{ 'No cover' if lang == 'en' else '无封面' }}</span>
+                {% endif %}
+              </button>
+            </td>
+            <td>
+              <div class="edit-row-box" data-book-id="{{ book.id }}">
+                <input class="edit-input" type="text" id="title-in-{{ book.id }}" value="{{ book.title }}" placeholder="{{ 'Title' if lang == 'en' else '书名' }}" oninput="markDirty({{ book.id }})">
+                <input class="edit-input" type="text" id="author-in-{{ book.id }}" value="{{ book.author }}" placeholder="{{ 'Authors (comma-separated)' if lang == 'en' else '作者（多个用英文逗号分隔）' }}" oninput="markDirty({{ book.id }})">
+                <input type="hidden" id="tags-val-{{ book.id }}" value="{{ book.tags }}">
+                <div class="tag-chips" id="tag-chips-{{ book.id }}">
+                  {% for t in book.tag_list %}
+                    <span class="tag-chip">{{ t }}<button type="button" onclick="removeTag({{ book.id }}, '{{ t }}')">×</button></span>
+                  {% endfor %}
+                </div>
+                <div class="tag-add-row">
+                  <input type="text" id="tag-in-{{ book.id }}" placeholder="{{ 'Add tag' if lang == 'en' else '添加标签' }}" onkeydown="if(event.key==='Enter'){event.preventDefault();addTagFromInput({{ book.id }});}">
+                  <button type="button" class="btn btn-light" style="padding:3px 8px;font-size:12px;" onclick="addTagFromInput({{ book.id }})">+</button>
+                </div>
+                {% if all_tags %}
+                <div class="tag-suggest" id="tag-suggest-{{ book.id }}">
+                  {% for t in all_tags if t.name not in book.tag_list %}
+                    {% if loop.index <= 6 %}
+                    <button type="button" data-tag="{{ t.name }}" onclick="addTag({{ book.id }}, this.getAttribute('data-tag'))">+{{ t.name }}</button>
+                    {% endif %}
+                  {% endfor %}
+                </div>
+                {% endif %}
+                {% if enable_comments %}
+                  <input class="edit-input" type="text" id="comment-in-{{ book.id }}" value="{{ book.comment }}" placeholder="{{ 'Comment' if lang == 'en' else '评语' }}" maxlength="120" oninput="markDirty({{ book.id }})">
+                {% endif %}
+              </div>
+            </td>
+            <td>
+              <div style="word-break:break-all;">{{ book.source_name }}</div>
+              <div class="hint">{{ book.created_at }}</div>
+            </td>
+            <td>
+              {% if book.status == 'ready' %}
+                <span class="badge b-ready">{{ 'Ready' if lang == 'en' else '已就绪' }}</span>
+                <div class="hint">{{ book.size }}</div>
+              {% elif book.status == 'converting' %}
+                <span class="badge b-conv">{{ 'Converting' if lang == 'en' else '转换中' }}</span>
+              {% else %}
+                <span class="badge b-err">{{ 'Failed' if lang == 'en' else '失败' }}</span>
+                <div class="hint" style="color:var(--err-text);max-width:220px;word-break:break-all;">{{ book.error_msg }}</div>
+              {% endif %}
+            </td>
+            <td>
+              <div style="display:inline-flex;align-items:center;gap:6px;flex-wrap:nowrap;">
+                {% if book.status == 'ready' %}
+                  <a class="icon-act-btn" href="/download/{{ book.id }}.{{ target_format | lower }}" title="{{ 'Download' if lang == 'en' else '下载' }}" aria-label="{{ 'Download' if lang == 'en' else '下载' }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></a>
+                {% endif %}
+                <form method="post" action="{{ base_prefix }}/admin/delete/{{ book.id }}" style="display:inline-flex;margin:0;" onsubmit="return confirm('{{ 'Delete this book?' if lang == 'en' else '确认删除这本书吗？' }}');">
+                  <button class="icon-act-btn is-del" type="submit" title="{{ 'Delete' if lang == 'en' else '删除' }}" aria-label="{{ 'Delete' if lang == 'en' else '删除' }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">{{ 'No books found.' if lang == 'en' else '暂无图书，请上传或放进监控目录。' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div id="admin-pager" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:nowrap;gap:8px;padding:12px 2px 0;margin-top:0;font-size:12px;white-space:nowrap;">
+      <form method="get" action="{{ base_prefix }}/admin" style="display:inline-flex;align-items:center;gap:5px;flex-shrink:0;">
+        <input type="hidden" name="sort" value="{{ sort }}">
+        {% if selected_author %}<input type="hidden" name="author" value="{{ selected_author }}">{% endif %}
+        {% if selected_tags %}<input type="hidden" name="tag" value="{{ selected_tags | join(',') }}">{% endif %}
+        <span style="color:var(--muted);">{{ 'Per page' if lang == 'en' else '每页' }}</span>
+        <select name="per_page" onchange="this.form.submit()" style="padding:3px 5px;border:1px solid var(--border);background:var(--card);color:var(--ink);font-size:12px;">
+          <option value="10" {% if per_page == 10 %}selected{% endif %}>{{ '10' if lang == 'en' else '10 本' }}</option>
+          <option value="20" {% if per_page == 20 %}selected{% endif %}>{{ '20' if lang == 'en' else '20 本' }}</option>
+          <option value="50" {% if per_page == 50 %}selected{% endif %}>{{ '50' if lang == 'en' else '50 本' }}</option>
+        </select>
+      </form>
+      <div style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0;">
+        {% if page > 1 %}
+          <a class="btn btn-light" style="padding:4px 9px;font-size:12px;" href="{{ base_prefix }}/admin?page={{ page - 1 }}&per_page={{ per_page }}&sort={{ sort }}{% if selected_author %}&author={{ selected_author | urlencode }}{% endif %}{% if selected_tags %}&tag={{ selected_tags | join(',') | urlencode }}{% endif %}">{{ 'Prev' if lang == 'en' else '上一页' }}</a>
+        {% else %}
+          <span class="btn btn-light" style="padding:4px 9px;font-size:12px;opacity:0.4;pointer-events:none;">{{ 'Prev' if lang == 'en' else '上一页' }}</span>
+        {% endif %}
+        <span style="min-width:44px;text-align:center;color:var(--muted);">{{ page }} / {{ total_pages }}</span>
+        {% if page < total_pages %}
+          <a class="btn btn-light" style="padding:4px 9px;font-size:12px;" href="{{ base_prefix }}/admin?page={{ page + 1 }}&per_page={{ per_page }}&sort={{ sort }}{% if selected_author %}&author={{ selected_author | urlencode }}{% endif %}{% if selected_tags %}&tag={{ selected_tags | join(',') | urlencode }}{% endif %}">{{ 'Next' if lang == 'en' else '下一页' }}</a>
+        {% else %}
+          <span class="btn btn-light" style="padding:4px 9px;font-size:12px;opacity:0.4;pointer-events:none;">{{ 'Next' if lang == 'en' else '下一页' }}</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="del-modal">
+  <div class="modal-box">
+    <h3>{{ 'Confirm Batch Delete' if lang == 'en' else '确认批量删除' }}</h3>
+    <p id="del-modal-text">{{ 'The following books and files will be permanently deleted:' if lang == 'en' else '即将永久删除以下图书（含对应文件），操作无法撤销：' }}</p>
+    <div class="modal-list" id="del-modal-list"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-light" onclick="closeBatchDeleteModal()">{{ 'Cancel' if lang == 'en' else '取消' }}</button>
+      <button type="button" class="btn" style="background:#7a2323;border-color:#7a2323;" onclick="confirmBatchDelete()">{{ 'Delete' if lang == 'en' else '确认删除' }}</button>
+    </div>
+  </div>
+</div>
+<button type="button" class="save-float-btn" id="save-all-float" onclick="saveAllEdits()" disabled>{{ 'Save Changes' if lang == 'en' else '保存本页修改' }}</button>
+
+<script>
+  window.ALL_TAGS_LIST = {{ (all_tags | map(attribute='name') | list) | tojson | replace('</', '<\\/') }};
+
+  var BASE_PREFIX = {{ base_prefix | tojson }};
+  var LANG = {{ lang | tojson }};
+  var dirtyIds = {};
+  var isSavingAll = false;
+  function updateSaveBtn() {
+    var count = Object.keys(dirtyIds).length;
+    var label = isSavingAll ? (LANG === 'en' ? 'Saving…' : '保存中…') : (count > 0 ? (LANG === 'en' ? 'Save Changes (' + count + ')' : '保存本页修改 (' + count + ')') : (LANG === 'en' ? 'Save Changes' : '保存本页修改'));
+    var isDisabled = isSavingAll || count === 0;
+    var btn = document.getElementById('save-all-btn');
+    var fbtn = document.getElementById('save-all-float');
+    if (btn) { btn.disabled = isDisabled; btn.title = label; btn.setAttribute('aria-label', label); }
+    if (fbtn) { fbtn.disabled = isDisabled; fbtn.textContent = label; }
+  }
+  updateSaveBtn();
+  function markDirty(id) {
+    dirtyIds[String(id)] = true;
+    updateSaveBtn();
+  }
+  function showBatchMsg(text, isError) {
+    var el = document.getElementById('batch-save-msg');
+    if (!el) return;
+    el.style.display = 'block';
+    el.textContent = text;
+    if (isError) {
+      el.style.borderColor = '#7a2323';
+      el.style.color = '#7a2323';
+    } else {
+      el.style.borderColor = '';
+      el.style.color = '';
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  function saveAllEdits() {
+    var ids = Object.keys(dirtyIds);
+    if (!ids.length) {
+      showBatchMsg(LANG === 'en' ? 'No changes to save' : '当前没有需要保存的修改', false);
+      return;
+    }
+    var items = [];
+    for (var i = 0; i < ids.length; i++) {
+      var id = ids[i];
+      var titleEl = document.getElementById('title-in-' + id);
+      var authorEl = document.getElementById('author-in-' + id);
+      var tagsEl = document.getElementById('tags-val-' + id);
+      var commentEl = document.getElementById('comment-in-' + id);
+      var idEl = document.getElementById('id-in-' + id);
+      if (!titleEl || !authorEl) continue;
+      var item = {
+        old_id: parseInt(id, 10),
+        new_id: idEl ? idEl.value.trim() : id,
+        title: titleEl.value,
+        author: authorEl.value,
+        tags: tagsEl ? tagsEl.value : ''
+      };
+      if (commentEl) item.comment = commentEl.value;
+      items.push(item);
+    }
+    if (!items.length) {
+      showBatchMsg(LANG === 'en' ? 'No changes to save' : '当前没有需要保存的修改', false);
+      return;
+    }
+    isSavingAll = true;
+    updateSaveBtn();
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', BASE_PREFIX + '/admin/batch-edit', true);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4) return;
+      isSavingAll = false;
+      try {
+        var res = JSON.parse(xhr.responseText || '{}');
+        if (xhr.status >= 200 && xhr.status < 300 && res.ok) {
+          dirtyIds = {};
+          var params = new URLSearchParams(window.location.search);
+          params.set('msg', res.msg || (LANG === 'en' ? 'Changes saved' : '已保存修改'));
+          window.location.href = BASE_PREFIX + '/admin?' + params.toString();
+          return;
+        }
+        showBatchMsg(res.msg || (LANG === 'en' ? ('Save failed (HTTP ' + xhr.status + ')') : ('保存失败（HTTP ' + xhr.status + '）')), true);
+      } catch (e) {
+        showBatchMsg(LANG === 'en' ? ('Save failed (HTTP ' + xhr.status + ')') : ('保存失败（HTTP ' + xhr.status + '）'), true);
+      }
+      updateSaveBtn();
+    };
+    xhr.send(JSON.stringify({ items: items }));
+  }
+  window.addEventListener('beforeunload', function (e) {
+    if (Object.keys(dirtyIds).length > 0 && !isSavingAll) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+
+  function getChecked() { return Array.from(document.querySelectorAll('.book-chk:checked')); }
+  function syncBatchState() {
+    var all = document.querySelectorAll('.book-chk');
+    var checked = getChecked();
+    document.getElementById('selected-count').textContent = checked.length;
+    document.getElementById('batch-del-btn').disabled = checked.length === 0;
+    var selAll = document.getElementById('select-all');
+    if (selAll) selAll.checked = all.length > 0 && checked.length === all.length;
+  }
+  function toggleSelectAll(flag) {
+    document.querySelectorAll('.book-chk').forEach(function (cb) {
+      var tr = cb.closest('tr');
+      if (!tr || tr.style.display !== 'none') cb.checked = flag;
+    });
+    syncBatchState();
+  }
+  function filterAdminBooks(raw) {
+    var q = (raw || '').trim().toLowerCase();
+    document.querySelectorAll('table tbody tr').forEach(function (tr) {
+      var chk = tr.querySelector('.book-chk');
+      if (!chk) return;
+      if (!q) {
+        tr.style.display = '';
+        return;
+      }
+      var parts = [tr.textContent || ''];
+      tr.querySelectorAll('input[type="text"], input[type="number"], input[type="hidden"]').forEach(function (inp) {
+        if (inp.value) parts.push(inp.value);
+      });
+      var hay = parts.join(' ').toLowerCase();
+      tr.style.display = hay.indexOf(q) !== -1 ? '' : 'none';
+    });
+  }
+  function openBatchDeleteModal() {
+    var checked = getChecked();
+    if (!checked.length) return;
+    document.getElementById('del-modal-text').textContent = LANG === 'en' ? ('Permanently delete ' + checked.length + ' book(s) and their files? This cannot be undone:') : ('即将永久删除 ' + checked.length + ' 本书（含对应文件），操作无法撤销：');
+    document.getElementById('del-modal-list').innerHTML = checked.map(function (cb) {
+      return '<div>· 《' + cb.dataset.title + '》</div>';
+    }).join('');
+    document.getElementById('del-modal').classList.add('open');
+  }
+  function closeBatchDeleteModal() { document.getElementById('del-modal').classList.remove('open'); }
+  function confirmBatchDelete() {
+    var checked = getChecked();
+    var form = document.getElementById('batch-del-form');
+    form.innerHTML = '';
+    checked.forEach(function (cb) {
+      var inp = document.createElement('input');
+      inp.type = 'hidden'; inp.name = 'ids'; inp.value = cb.value;
+      form.appendChild(inp);
+    });
+    form.submit();
+  }
+
+  function splitTagStr(raw) {
+    if (!raw) return [];
+    return raw.split(/[,，、;；\s]+/).map(function (s) { return s.trim(); }).filter(function (v, i, a) { return v && a.indexOf(v) === i; });
+  }
+  function renderTagChips(id, list) {
+    var box = document.getElementById('tag-chips-' + id);
+    var hidden = document.getElementById('tags-val-' + id);
+    if (!box || !hidden) return;
+    hidden.value = list.join('，');
+    markDirty(id);
+    box.innerHTML = '';
+    list.forEach(function (t) {
+      var chip = document.createElement('span');
+      chip.className = 'tag-chip';
+      chip.appendChild(document.createTextNode(t));
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = '×';
+      btn.addEventListener('click', function () { removeTag(id, t); });
+      chip.appendChild(btn);
+      box.appendChild(chip);
+    });
+    var sugBox = document.getElementById('tag-suggest-' + id);
+    if (sugBox && Array.isArray(window.ALL_TAGS_LIST)) {
+      sugBox.innerHTML = '';
+      var shown = 0;
+      for (var i = 0; i < window.ALL_TAGS_LIST.length && shown < 6; i++) {
+        var tn = window.ALL_TAGS_LIST[i];
+        if (list.indexOf(tn) !== -1) continue;
+        (function (tagName) {
+          var sb = document.createElement('button');
+          sb.type = 'button';
+          sb.textContent = '+' + tagName;
+          sb.addEventListener('click', function () { addTag(id, tagName); });
+          sugBox.appendChild(sb);
+        })(tn);
+        shown++;
+      }
+    }
+  }
+  function addTag(id, raw) {
+    var hidden = document.getElementById('tags-val-' + id);
+    if (!hidden) return;
+    var cur = splitTagStr(hidden.value);
+    var news = splitTagStr(raw);
+    news.forEach(function (t) { if (cur.indexOf(t) === -1) cur.push(t); });
+    renderTagChips(id, cur);
+  }
+  function addTagFromInput(id) {
+    var inp = document.getElementById('tag-in-' + id);
+    if (!inp || !inp.value.trim()) return;
+    addTag(id, inp.value);
+    inp.value = '';
+  }
+  function removeTag(id, target) {
+    var hidden = document.getElementById('tags-val-' + id);
+    if (!hidden) return;
+    var next = splitTagStr(hidden.value).filter(function (t) { return t !== target; });
+    renderTagChips(id, next);
+  }
+
+  (function () {
+    var form = document.getElementById('upload-form');
+    var input = document.getElementById('upload-files');
+    var btn = document.getElementById('upload-submit');
+    var queueEl = document.getElementById('upload-queue');
+  var fpNameEl = document.getElementById('upload-file-name');
+  if (input && fpNameEl) {
+    input.addEventListener('change', function () {
+      var fl = input.files || [];
+      if (!fl.length) {
+        fpNameEl.textContent = LANG === 'en' ? 'No file chosen' : '未选择任何文件';
+      } else if (fl.length === 1) {
+        fpNameEl.textContent = fl[0].name;
+      } else {
+        fpNameEl.textContent = LANG === 'en' ? (fl.length + ' files selected') : ('已选 ' + fl.length + ' 个文件');
+      }
+    });
+  }
+
+    var wrap = document.getElementById('upload-progress');
+    var fill = document.getElementById('upload-bar-fill');
+    var statusText = document.getElementById('upload-status-text');
+    var pctText = document.getElementById('upload-pct-text');
+    if (!form || !input || !btn || !queueEl) return;
+
+    function fmtMB(bytes) {
+      return (bytes / 1048576).toFixed(1) + ' MB';
+    }
+
+    function renderSelectedQueue(files) {
+      queueEl.innerHTML = '';
+      if (!files || !files.length) {
+        queueEl.classList.remove('active');
+        return;
+      }
+      queueEl.classList.add('active');
+      for (var i = 0; i < files.length; i++) {
+        var f = files[i];
+        var item = document.createElement('div');
+        item.className = 'upload-q-item';
+        var head = document.createElement('div');
+        head.className = 'upload-q-head';
+        var name = document.createElement('span');
+        name.className = 'upload-q-name';
+        name.textContent = (i + 1) + '. ' + f.name;
+        var st = document.createElement('span');
+        st.className = 'upload-q-state';
+        st.id = 'uq-state-' + i;
+        st.textContent = (LANG === 'en' ? 'Queued · ' : '待上传 · ') + fmtMB(f.size);
+        head.appendChild(name);
+        head.appendChild(st);
+        var bar = document.createElement('div');
+        bar.className = 'upload-q-bar';
+        var bfill = document.createElement('div');
+        bfill.className = 'upload-q-fill';
+        bfill.id = 'uq-fill-' + i;
+        bar.appendChild(bfill);
+        item.appendChild(head);
+        item.appendChild(bar);
+        queueEl.appendChild(item);
+      }
+    }
+
+    input.addEventListener('change', function () {
+      renderSelectedQueue(input.files);
+      wrap.classList.remove('active');
+    });
+
+    function uploadOne(file, idx) {
+      return new Promise(function (resolve) {
+        var st = document.getElementById('uq-state-' + idx);
+        var bfill = document.getElementById('uq-fill-' + idx);
+        if (st) st.textContent = LANG === 'en' ? 'Uploading 0%' : '上传中 0%';
+        var fd = new FormData();
+        fd.append('files', file);
+        fd.append('defer', '1');
+        var xhr = new XMLHttpRequest();
+        xhr.upload.addEventListener('progress', function (ev) {
+          if (!ev.lengthComputable) return;
+          var pct = Math.min(100, Math.round(ev.loaded * 100 / ev.total));
+          if (bfill) bfill.style.width = pct + '%';
+          if (st) st.textContent = LANG === 'en' ? ('Uploading ' + pct + '% (' + fmtMB(ev.loaded) + ' / ' + fmtMB(ev.total) + ')') : ('上传中 ' + pct + '%（' + fmtMB(ev.loaded) + ' / ' + fmtMB(ev.total) + '）');
+        });
+        xhr.addEventListener('load', function () {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            var data = {};
+            try { data = JSON.parse(xhr.responseText || '{}'); } catch (e) {}
+            if (bfill) bfill.style.width = '100%';
+            if (data.duplicates > 0 && !data.saved) {
+              if (st) st.textContent = LANG === 'en' ? 'Duplicate skipped' : '已跳过（重复书籍）';
+              resolve('dup');
+            } else if (data.skipped > 0 && !data.saved) {
+              if (st) st.textContent = LANG === 'en' ? 'Unsupported format' : '不支持的格式';
+              resolve('fail');
+            } else {
+              if (st) st.textContent = LANG === 'en' ? 'Uploaded, queued for conversion' : '已上传，等待统一转码';
+              resolve('ok');
+            }
+          } else {
+            if (st) st.textContent = LANG === 'en' ? ('Failed (HTTP ' + xhr.status + ')') : ('失败（HTTP ' + xhr.status + '）');
+            resolve('fail');
+          }
+        });
+        xhr.addEventListener('error', function () {
+          if (st) st.textContent = LANG === 'en' ? 'Network error' : '网络中断';
+          resolve('fail');
+        });
+        xhr.open('POST', form.action, true);
+        xhr.send(fd);
+      });
+    }
+
+    form.addEventListener('submit', function (e) {
+      var files = input.files;
+      if (!files || !files.length) return;
+      e.preventDefault();
+      var total = files.length;
+      renderSelectedQueue(files);
+      btn.disabled = true;
+      btn.textContent = LANG === 'en' ? 'Uploading…' : '上传中…';
+      wrap.classList.add('active');
+      fill.style.width = '0%';
+      pctText.textContent = '0 / ' + total;
+      statusText.textContent = LANG === 'en' ? 'Conversion starts after all uploads finish' : '全部上传完成后才会开始后台转码';
+
+      var okCount = 0;
+      var dupCount = 0;
+      var failCount = 0;
+      var idx = 0;
+
+      function next() {
+        if (idx >= total) {
+          var commit = new XMLHttpRequest();
+          commit.open('POST', BASE_PREFIX + '/admin/upload/commit', true);
+          commit.addEventListener('load', function () {
+            var msg;
+            if (LANG === 'en') {
+              if (!okCount && dupCount) {
+                msg = 'No new books uploaded; ' + dupCount + ' duplicate(s) skipped' + (failCount ? ', ' + failCount + ' failed' : '');
+              } else {
+                msg = 'Uploaded ' + okCount + ' book(s)' + (dupCount ? ', ' + dupCount + ' duplicate(s) skipped' : '') + (failCount ? ', ' + failCount + ' failed' : '') + (okCount ? '; conversion started' : '');
+              }
+            } else {
+              if (!okCount && dupCount) {
+                msg = '无新书上传，已跳过重复 ' + dupCount + ' 本' + (failCount ? '，失败 ' + failCount + ' 本' : '');
+              } else {
+                msg = '已上传 ' + okCount + ' 本书' + (dupCount ? '，跳过重复 ' + dupCount + ' 本' : '') + (failCount ? '，失败 ' + failCount + ' 本' : '') + (okCount ? '，后台已开始统一转码' : '');
+              }
+            }
+            window.location.href = BASE_PREFIX + '/admin?msg=' + encodeURIComponent(msg);
+          });
+          commit.addEventListener('error', function () {
+            window.location.href = BASE_PREFIX + '/admin';
+          });
+          commit.send();
+          return;
+        }
+        var curIdx = idx++;
+        uploadOne(files[curIdx], curIdx).then(function (res) {
+          if (res === 'ok') okCount++;
+          else if (res === 'dup') dupCount++;
+          else failCount++;
+          var done = okCount + dupCount + failCount;
+          fill.style.width = Math.round(done * 100 / total) + '%';
+          pctText.textContent = done + ' / ' + total;
+          next();
+        });
+      }
+      next();
+    });
+  })();
+  (function () {
+    var initReady = null;
+    var initError = null;
+    var initBusy = null;
+    var isEditing = false;
+
+    document.addEventListener('focusin', function (e) {
+      var tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') isEditing = true;
+    });
+    document.addEventListener('focusout', function () {
+      setTimeout(function () {
+        var ae = document.activeElement;
+        var tag = (ae && ae.tagName) ? ae.tagName.toLowerCase() : '';
+        if (tag !== 'input' && tag !== 'textarea' && tag !== 'select') isEditing = false;
+      }, 200);
+    });
+
+    function checkStatus() {
+      var xhr = new XMLHttpRequest();
+      xhr.open('GET', BASE_PREFIX + '/admin/status', true);
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4 || xhr.status !== 200) return;
+        try {
+          var s = JSON.parse(xhr.responseText);
+          if (initReady === null) {
+            initReady = s.ready;
+            initError = s.error;
+            initBusy = s.busy || s.converting > 0;
+            return;
+          }
+          var countChanged = (s.ready !== initReady || s.error !== initError);
+          var finished = (initBusy && !s.busy && s.converting === 0);
+          if (s.busy || s.converting > 0) {
+            initBusy = true;
+          }
+          if ((countChanged || finished) && !isEditing && Object.keys(dirtyIds).length === 0) {
+            window.location.reload();
+          }
+        } catch (err) {}
+      };
+      xhr.send();
+    }
+
+    // Poll every 2.5s when converting, or every 5s when idle (so watch-folder drops auto-refresh too)
+    checkStatus();
+    setInterval(checkStatus, 3000);
+  })();
+
+  (function () {
+    function initFloatSave() {
+      var topBtn = document.getElementById('save-all-btn');
+      var floatBtn = document.getElementById('save-all-float');
+      if (!topBtn || !floatBtn) return;
+      function checkScroll() {
+        var r = topBtn.getBoundingClientRect();
+        var visible = r.bottom > 0 && r.top < (window.innerHeight || document.documentElement.clientHeight);
+        floatBtn.classList.toggle('show', !visible);
+      }
+      if ('IntersectionObserver' in window) {
+        var obs = new IntersectionObserver(function (entries) {
+          if (!entries.length) return;
+          floatBtn.classList.toggle('show', !entries[0].isIntersecting);
+        }, { threshold: 0.05 });
+        obs.observe(topBtn);
+      }
+      window.addEventListener('scroll', checkScroll, { passive: true });
+      window.addEventListener('resize', checkScroll);
+      checkScroll();
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initFloatSave);
+    } else {
+      initFloatSave();
+    }
+  })();
+
+  var _coverTargetId = null;
+  function triggerCoverUpload(id) {
+    _coverTargetId = id;
+    var inp = document.getElementById('admin-cover-picker');
+    if (!inp) {
+      inp = document.createElement('input');
+      inp.type = 'file';
+      inp.id = 'admin-cover-picker';
+      inp.accept = 'image/jpeg,image/png,image/webp';
+      inp.style.display = 'none';
+      inp.addEventListener('change', function () {
+        var f = inp.files && inp.files[0];
+        var tid = _coverTargetId;
+        inp.value = '';
+        if (!f || !tid) return;
+        if (f.size > 5 * 1024 * 1024) {
+          showBatchMsg(LANG === 'en' ? 'Image must be under 5 MB' : '图片需小于 5 MB', true);
+          return;
+        }
+        var fd = new FormData();
+        fd.append('file', f);
+        var btn = document.getElementById('cov-thumb-' + tid);
+        if (btn) btn.disabled = true;
+        var xhr = new XMLHttpRequest();
+        xhr.open('POST', BASE_PREFIX + '/admin/book/' + encodeURIComponent(tid) + '/cover', true);
+        xhr.onreadystatechange = function () {
+          if (xhr.readyState !== 4) return;
+          if (btn) btn.disabled = false;
+          var res = {};
+          try { res = JSON.parse(xhr.responseText || '{}'); } catch (e) {}
+          if (xhr.status >= 200 && xhr.status < 300 && res.ok) {
+            var thumb = document.getElementById('cov-thumb-' + tid);
+            if (thumb) {
+              thumb.classList.remove('is-missing');
+              thumb.title = LANG === 'en' ? 'Click to replace cover' : '点击更换封面';
+              var ver = res.cover_ver || Date.now();
+              var img = thumb.querySelector('img');
+              if (!img) {
+                thumb.innerHTML = '';
+                img = document.createElement('img');
+                img.alt = '';
+                thumb.appendChild(img);
+              }
+              img.src = BASE_PREFIX + '/cover/' + encodeURIComponent(tid) + '?v=' + ver;
+            }
+            showBatchMsg(res.msg || (LANG === 'en' ? 'Cover updated' : '已更新封面'), false);
+          } else {
+            showBatchMsg(res.msg || (LANG === 'en' ? 'Cover upload failed' : '封面上传失败'), true);
+          }
+        };
+        xhr.send(fd);
+      });
+      document.body.appendChild(inp);
+    }
+    inp.click();
+  }
+</script>
+
+
+
+</body>
+</html>

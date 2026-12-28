@@ -1,0 +1,31 @@
+#!/bin/bash
+
+APP_NAME="inkdok"
+CONTAINER_NAME="inkdok"
+
+status() {
+    if docker inspect -f '{{.State.Running}}' "${CONTAINER_NAME}" 2>/dev/null | grep -q "true"; then
+        return 0
+    fi
+    return 3
+}
+
+case "$1" in
+    start)
+        exit 0
+        ;;
+    stop)
+        exit 0
+        ;;
+    status)
+        if status; then
+            exit 0
+        else
+            exit 3
+        fi
+        ;;
+    *)
+        echo "Unknown command: $1" > "$TRIM_TEMP_LOGFILE"
+        exit 1
+        ;;
+esac

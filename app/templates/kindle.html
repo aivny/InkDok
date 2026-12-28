@@ -1,0 +1,1335 @@
+<!DOCTYPE html>
+<html lang="{{ 'en' if lang == 'en' else 'zh-CN' }}" data-theme="{{ theme }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>{{ site_name }}</title>
+  <style>
+    :root {
+      --bg: #f4f3ef;
+      --paper: #ffffff;
+      --ink: #1a1a18;
+      --ink-2: #52514c;
+      --ink-3: #85847e;
+      --line: #e6e3dc;
+      --line-strong: #1a1a18;
+      --pill-bg: #f7f6f2;
+      --active-bg: #1a1a18;
+      --active-ink: #ffffff;
+      --hover-bg: #faf9f6;
+      --serif: "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", "STSong", Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    }
+    [data-theme="dark"] {
+      --bg: #111110;
+      --paper: #191917;
+      --ink: #ecebe6;
+      --ink-2: #b4b2aa;
+      --ink-3: #7d7c75;
+      --line: #2d2c28;
+      --line-strong: #ecebe6;
+      --pill-bg: #22221f;
+      --active-bg: #ecebe6;
+      --active-ink: #191917;
+      --hover-bg: #21211e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .shell {
+      width: 100%;
+      max-width: 780px;
+      margin: 0 auto;
+      min-height: 100vh;
+      background: var(--paper);
+      display: flex;
+      flex-direction: column;
+    }
+    @media (min-width: 781px) {
+      .shell {
+        border-left: 1px solid var(--line);
+        border-right: 1px solid var(--line);
+      }
+    }
+
+    .top-bar { padding: 24px 22px 15px; }
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .site-title {
+      font-family: var(--serif);
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+    .theme-icon-btn, .lang-icon-btn, .filter-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border: 1px solid var(--line);
+      background: var(--pill-bg);
+      color: var(--ink);
+      text-decoration: none;
+      flex-shrink: 0;
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .filter-toggle-btn.active {
+      background: var(--active-bg);
+      color: var(--active-ink);
+      border-color: var(--active-bg);
+    }
+    .theme-icon-btn:focus, .lang-icon-btn:focus, .filter-toggle-btn:focus { outline: none; }
+    @media (hover: hover) { .theme-icon-btn:hover, .lang-icon-btn:hover, .filter-toggle-btn:hover { border-color: var(--ink); } }
+    .theme-icon-btn:active, .lang-icon-btn:active, .filter-toggle-btn:active { border-color: var(--ink); }
+    .meta-pills {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0;
+      margin-top: 9px;
+    }
+    .meta-pill {
+      display: inline-block;
+      padding: 0;
+      border: none;
+      background: transparent;
+      color: var(--ink-3);
+      font-size: 12.5px;
+      font-variant-numeric: tabular-nums;
+    }
+    .meta-pill + .meta-pill::before {
+      content: "·";
+      margin: 0 8px;
+      color: var(--ink-3);
+    }
+
+    .tabs {
+      display: flex;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+    .tab-item {
+      flex: 1;
+      text-align: center;
+      padding: 12px 0;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink-3);
+      text-decoration: none;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+    }
+    .tab-item.active {
+      color: var(--ink);
+      font-weight: 700;
+      border-bottom-color: var(--line-strong);
+    }
+
+    .controls {
+      padding: 14px 22px 15px;
+      border-bottom: 1px solid var(--line);
+    }
+    .controls.collapsed { display: none; }
+    .search-input {
+      width: 100%;
+      padding: 9px 13px;
+      font-family: var(--sans);
+      font-size: 14px;
+      color: var(--ink);
+      background: var(--paper);
+      border: 1px solid var(--line);
+      outline: none;
+      border-radius: 0;
+      -webkit-appearance: none;
+    }
+    .search-input:focus { border-color: var(--ink); }
+    .search-input::placeholder { color: var(--ink-3); }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 12px;
+    }
+    .tag-pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink-2);
+      font-size: 12.5px;
+      text-decoration: none;
+      font-variant-numeric: tabular-nums;
+    }
+    .tag-pill.active {
+      background: var(--active-bg);
+      color: var(--active-ink);
+      border-color: var(--active-bg);
+      font-weight: 600;
+    }
+
+    .select-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .select-box {
+      flex: 1;
+      min-width: 0;
+      padding: 7px 10px;
+      font-family: var(--sans);
+      font-size: 13px;
+      color: var(--ink);
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 0;
+      outline: none;
+    }
+
+    .list-area {
+      flex: 1;
+      min-height: 0;
+    }
+    a.entry {
+      display: flex;
+      align-items: center;
+      height: 124px;
+      padding: 12px 22px;
+      overflow: hidden;
+      border-bottom: 1px solid var(--line);
+      text-decoration: none;
+      color: inherit;
+      cursor: pointer;
+    }
+    @media (hover: hover) { a.entry:hover { background: var(--hover-bg); } }
+    a.entry:active { background: var(--hover-bg); }
+    .entry.hidden, a.entry.hidden, a.entry.has-cover.hidden { display: none !important; }
+
+    .book-title {
+      font-family: var(--serif);
+      font-size: 17.5px;
+      font-weight: 700;
+      line-height: 24px;
+      height: 24px;
+      letter-spacing: 0.01em;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .book-author {
+      margin-top: 3px;
+      font-family: var(--sans);
+      font-size: 12.5px;
+      line-height: 18px;
+      height: 18px;
+      color: var(--ink-3);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .book-comment {
+      margin-top: 9px;
+      font-family: var(--sans);
+      font-size: 13px;
+      font-style: normal;
+      line-height: 21px;
+      height: 21px;
+      color: var(--ink-2);
+      border-left: 2px solid var(--line);
+      padding-left: 10px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .book-comment.is-empty {
+      border-left-color: transparent;
+      visibility: hidden;
+    }
+    .book-tags {
+      display: flex;
+      align-items: center;
+      flex-wrap: nowrap;
+      overflow: hidden;
+      gap: 10px;
+      margin-top: 8px;
+      height: 17px;
+      line-height: 17px;
+    }
+    .book-tags.is-empty {
+      visibility: hidden;
+    }
+    .book-tag {
+      display: inline-block;
+      padding: 0;
+      border: none;
+      background: transparent;
+      color: var(--ink-3);
+      font-size: 11.5px;
+      letter-spacing: 0.01em;
+    }
+
+    /* Uniform 2:3 covers on right side (no gradient, crisp border, identical size) */
+    a.entry.has-cover {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .entry-body {
+      flex: 1;
+      min-width: 0;
+    }
+    .book-cover-box {
+      width: 56px;
+      height: 84px;
+      flex-shrink: 0;
+      border: 1px solid var(--line);
+      background: var(--pill-bg);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-3);
+      font-family: var(--serif);
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .book-cover-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+      filter: contrast(1.05);
+    }
+    .book-cover-fallback { display: none; }
+    .book-cover-box.no-img .book-cover-img { display: none; }
+    .book-cover-box.no-img .book-cover-fallback { display: block; }
+
+    .book-tag::before {
+      content: "#";
+      margin-right: 1px;
+      opacity: 0.7;
+    }
+
+    .empty {
+      padding: 48px 20px;
+      text-align: center;
+      color: var(--ink-3);
+      font-size: 14px;
+    }
+    .empty a { color: var(--ink); font-weight: 600; }
+
+    .stats-wrap {
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .stat-card {
+      border: 1px solid var(--line);
+      padding: 14px 16px;
+      background: var(--paper);
+    }
+    .stat-card h3 {
+      font-family: var(--serif);
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: var(--ink);
+    }
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+      gap: 12px;
+    }
+    .stat-row:last-child { border-bottom: none; }
+    .stat-row .s-label { color: var(--ink-2); }
+    .stat-row .s-val {
+      color: var(--ink);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+    .stat-row.stat-row-bar {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      padding: 8px 0;
+      border-bottom: none;
+    }
+    .stat-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      width: 100%;
+      gap: 12px;
+    }
+    .stat-bar-wrap {
+      width: 100%;
+      height: 2px;
+      background: var(--line);
+      margin-top: 5px;
+    }
+    .stat-bar-fill {
+      height: 100%;
+      background: var(--ink);
+    }
+
+    .bottom {
+      padding: 14px 20px;
+      border-top: 1px solid var(--line);
+      background: var(--paper);
+    }
+    .pager {
+      display: table;
+      width: 100%;
+      table-layout: fixed;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+    .pager-cell {
+      display: table-cell;
+      vertical-align: middle;
+    }
+    .pager-prev { text-align: left; }
+    .pager-mid { text-align: center; }
+    .pager-next { text-align: right; }
+    .pager a, .pager button {
+      display: inline-block;
+      padding: 5px 12px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      text-decoration: none;
+      font-family: var(--sans);
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .pager .pager-disabled {
+      display: inline-block;
+      padding: 5px 12px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink-2);
+      opacity: 0.35;
+      font-family: var(--sans);
+      font-size: 13px;
+      cursor: default;
+    }
+    .pager .current { color: var(--ink-2); }
+    .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    /* Compact layout for 6-inch Kindle & smaller viewports (leaves Scribe >=900px untouched) */
+    @media (max-width: 899px) {
+      .top-bar { padding: 8px 12px 6px; }
+      .header-row { align-items: center; gap: 8px; }
+      .site-title { font-size: 17px; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .theme-icon-btn, .lang-icon-btn, .filter-toggle-btn { width: 28px; height: 28px; font-size: 11px; }
+      .theme-icon-btn svg, .filter-toggle-btn svg { width: 14px; height: 14px; }
+      .meta-pills { margin-top: 5px; }
+      .meta-pill { font-size: 11.5px; }
+      .tab-item { padding: 6px 0; font-size: 13px; }
+      .controls { padding: 8px 12px; }
+      .controls.collapsed { display: none; }
+      .search-input { padding: 6px 10px; font-size: 13px; }
+      .tag-row { gap: 5px; margin-top: 6px; }
+      .tag-pill { padding: 2px 7px; font-size: 11.5px; line-height: 1.3; }
+      .select-row { gap: 6px; margin-top: 6px; }
+      .select-box { padding: 4px 8px; font-size: 12px; }
+      a.entry { height: 112px; padding: 10px 14px; }
+      .book-cover-box { width: 50px; height: 75px; }
+      .book-title { font-size: 16px; line-height: 1.32; }
+      .book-author { margin-top: 2px; font-size: 12px; line-height: 1.3; }
+      .book-comment { margin-top: 6px; font-size: 12.5px; line-height: 1.45; padding-left: 8px; }
+      .book-tags { gap: 8px; margin-top: 6px; }
+      .book-tag { font-size: 11px; line-height: 1.25; }
+      .bottom { padding: 6px 12px; }
+      .pager { font-size: 12px; }
+      .pager a, .pager button, .pager .pager-disabled { padding: 4px 10px; font-size: 12px; }
+    }
+    @media (min-width: 900px) {
+      body { font-size: 16px; }
+      .top-bar { padding: 28px 36px 18px; }
+      .site-title { font-size: 32px; }
+      .theme-icon-btn, .lang-icon-btn, .filter-toggle-btn { width: 42px; height: 42px; font-size: 14px; }
+      .theme-icon-btn svg, .filter-toggle-btn svg { width: 18px; height: 18px; }
+      .meta-pill { font-size: 13.5px; }
+      .tab-item { padding: 15px 0; font-size: 16px; }
+      .controls { padding: 20px 36px 18px; }
+      .search-input { padding: 13px 16px; font-size: 16px; }
+      .tag-pill { padding: 6px 14px; font-size: 14px; }
+      .select-box { padding: 10px 14px; font-size: 15px; }
+      a.entry { height: 146px; padding: 16px 36px; }
+      .book-cover-box { width: 68px; height: 102px; }
+      .book-title { font-size: 22px; }
+      .book-author { font-size: 15px; margin-top: 6px; }
+      .book-comment { font-size: 15px; margin-top: 9px; }
+      .book-tag { font-size: 12.5px; }
+      .stats-wrap { padding: 24px 36px; gap: 18px; }
+      .stat-card { padding: 18px 22px; }
+      .stat-card h3 { font-size: 19px; }
+      .stat-row { font-size: 15px; padding: 8px 0; }
+      .bottom { padding: 18px 36px; }
+      .pager { font-size: 15px; }
+      .pager a, .pager button, .pager .pager-disabled { padding: 7px 16px; font-size: 15px; }
+    }
+
+    /* Book Detail Modal (E-ink friendly, fixed size, borderless V-chevron pager) */
+    .bd-backdrop {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(255, 255, 255, 0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 900;
+    }
+    [data-theme="dark"] .bd-backdrop { background: rgba(18, 18, 18, 0.9); }
+    .bd-backdrop.open { display: flex; }
+    .bd-card {
+      position: relative;
+      width: 100%;
+      max-width: 500px;
+      height: 520px;
+      max-height: 76vh;
+      background: var(--paper);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .bd-close {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      z-index: 3;
+      width: 28px;
+      height: 28px;
+      border: 1px solid var(--line);
+      background: var(--pill-bg);
+      color: var(--ink);
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      border-radius: 0;
+    }
+    .bd-close:focus { outline: none; }
+    @media (hover: hover) { .bd-close:hover { border-color: var(--ink); } }
+    .bd-close:active { border-color: var(--ink); }
+    .bd-body {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      overflow: hidden;
+    }
+    .bd-scroll {
+      width: 100%;
+      overflow-y: hidden;
+      padding: 18px 28px 22px 18px;
+      box-sizing: border-box;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .bd-scroll::-webkit-scrollbar { display: none; }
+    .bd-rail {
+      position: absolute;
+      top: 40px;
+      bottom: 4px;
+      right: 2px;
+      width: 24px;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      background: transparent;
+      border: none;
+      padding: 0;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .bd-rail.visible { display: flex; }
+    .bd-arrow {
+      width: 24px;
+      height: 28px;
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+      border-radius: 0;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      pointer-events: auto;
+    }
+    .bd-arrow:focus { outline: none; }
+    .bd-arrow:disabled { color: var(--ink-3); cursor: default; opacity: 0.24; }
+    .bd-arrow:hover:not(:disabled), .bd-arrow:active:not(:disabled) { background: transparent; color: var(--ink); }
+    .bd-top {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      padding-right: 28px;
+    }
+    .bd-cover {
+      width: 82px;
+      height: 123px;
+      object-fit: cover;
+      border: 1px solid var(--line);
+      filter: contrast(1.05);
+      flex-shrink: 0;
+      background: var(--pill-bg);
+    }
+    .bd-head { flex: 1; min-width: 0; }
+    .bd-title {
+      font-family: var(--serif);
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.3;
+      margin: 0 0 6px;
+      word-break: break-word;
+    }
+    .bd-author {
+      font-size: 13px;
+      color: var(--ink);
+      line-height: 1.4;
+      margin: 0 0 8px;
+    }
+    .bd-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+    .bd-tag {
+      font-size: 11px;
+      color: var(--ink-3);
+      border: 1px solid var(--line);
+      padding: 1px 6px;
+      line-height: 1.4;
+    }
+    .bd-meta {
+      margin-top: 14px;
+      padding: 10px 0;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      font-size: 12px;
+      color: var(--ink-3);
+      line-height: 1.45;
+    }
+    .bd-meta strong { color: var(--ink); font-weight: 600; }
+    .bd-section { margin-top: 12px; }
+    .bd-section-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--ink-3);
+      margin: 0 0 4px;
+    }
+    .bd-comment {
+      font-size: 13px;
+      line-height: 1.55;
+      padding: 8px 10px;
+      border-left: 3px solid var(--ink);
+      background: var(--pill-bg);
+      margin: 0;
+    }
+    .bd-desc {
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--ink);
+      margin: 0;
+      white-space: pre-line;
+      word-break: break-word;
+    }
+    .bd-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--line);
+      background: var(--paper);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .bd-size-note {
+      font-size: 12px;
+      color: var(--ink-3);
+      line-height: 1.2;
+    }
+    .bd-download {
+      min-width: 124px;
+      height: 36px;
+      padding: 0 18px;
+      border: 1px solid var(--active-bg);
+      background: var(--active-bg);
+      color: var(--active-ink);
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border-radius: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-sizing: border-box;
+    }
+    .bd-download:focus { outline: none; }
+    .bd-download:active { opacity: 0.82; }
+    @media (min-width: 900px) {
+      .bd-card { max-width: 580px; height: 580px; max-height: 78vh; }
+      .bd-cover { width: 96px; height: 144px; }
+      .bd-title { font-size: 22px; }
+      .bd-desc { font-size: 14px; }
+    }
+  </style>
+</head>
+<body>
+<div class="shell" id="page-root">
+  <div id="k-top">
+    <div class="top-bar">
+      <div class="header-row">
+        <div class="site-title">{{ site_name }}</div>
+        <div class="header-actions">
+          {% if active_tab == 'shelf' %}
+          <button type="button" class="filter-toggle-btn {% if filter_open %}active{% endif %}" id="filter-toggle-btn" aria-label="{{ 'Filter' if lang == 'en' else '筛选' }}" title="{{ 'Filter' if lang == 'en' else '筛选' }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg></button>
+          {% endif %}
+          {% if active_tab == 'stats' %}{% set current_next = '/?tab=stats' %}{% else %}{% set ns = namespace(u='/?tab=shelf&sort=' ~ sort) %}{% if q %}{% set ns.u = ns.u ~ '&q=' ~ (q | urlencode) %}{% endif %}{% if selected_author %}{% set ns.u = ns.u ~ '&author=' ~ (selected_author | urlencode) %}{% endif %}{% for st in selected_tags %}{% set ns.u = ns.u ~ '&tag=' ~ (st | urlencode) %}{% endfor %}{% set current_next = ns.u %}{% endif %}
+          <a class="lang-icon-btn" href="/lang/toggle?next={{ current_next | urlencode }}" aria-label="{{ '切换为中文' if lang == 'en' else 'Switch to English' }}" title="{{ '切换为中文' if lang == 'en' else 'Switch to English' }}">{{ '中' if lang == 'en' else 'EN' }}</a>
+          <a class="theme-icon-btn" href="/theme/toggle?next={{ current_next | urlencode }}" aria-label="{{ 'Toggle theme' if lang == 'en' else '切换深浅色模式' }}" title="{% if lang == 'en' %}{% if theme == 'dark' %}Light mode{% else %}Dark mode{% endif %}{% else %}{% if theme == 'dark' %}浅色模式{% else %}深色模式{% endif %}{% endif %}">
+          {% if theme == "dark" %}<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>{% else %}<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>{% endif %}
+        </a>
+        </div>
+      </div>
+      <div class="meta-pills">
+        <span class="meta-pill">{{ stats.total_books }} {{ 'books' if lang == 'en' else '本' }}</span>
+        {% if q or selected_author or selected_tags %}
+          <span class="meta-pill" style="color:var(--ink);font-weight:600;">{% if lang == 'en' %}{{ total }} found{% else %}筛选出 {{ total }} 本{% endif %}</span>
+          <span class="meta-pill"><a href="/" style="text-decoration:underline;text-underline-offset:2px;color:var(--ink);font-weight:600;">{{ 'Clear ×' if lang == 'en' else '清除筛选 ×' }}</a></span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="tabs">
+      <a class="tab-item {% if active_tab == 'shelf' %}active{% endif %}" href="/?tab=shelf&sort={{ sort }}{% for st in selected_tags %}&tag={{ st | urlencode }}{% endfor %}{% if q %}&q={{ q | urlencode }}{% endif %}{% if selected_author %}&author={{ selected_author | urlencode }}{% endif %}">{{ 'Shelf' if lang == 'en' else '书架' }}</a>
+      <a class="tab-item {% if active_tab == 'stats' %}active{% endif %}" href="/?tab=stats">{{ 'Stats' if lang == 'en' else '统计' }}</a>
+    </div>
+
+    {% if active_tab == 'shelf' %}
+    <form class="controls{% if not filter_open %} collapsed{% endif %}" method="get" action="/" id="filter-form">
+      <input type="hidden" name="tab" value="shelf">
+      <input type="hidden" name="f" value="1">
+      {% for st in selected_tags %}<input type="hidden" name="tag" value="{{ st }}">{% endfor %}
+      <input class="search-input" type="search" name="q" value="{{ q }}" placeholder="{{ 'Search title or author…' if lang == 'en' else '搜索书名或作者…' }}" enterkeyhint="search">
+
+      {% if shelf_tags %}
+      <div class="tag-row">
+        <a class="tag-pill {% if not selected_tags %}active{% endif %}" href="/?tab=shelf&f=1&sort={{ sort }}{% if q %}&q={{ q | urlencode }}{% endif %}{% if selected_author %}&author={{ selected_author | urlencode }}{% endif %}">{{ 'All' if lang == 'en' else '全部' }} ({{ stats.total_books }})</a>
+        {% for t in shelf_tags %}
+          {% set is_sel = t.name in selected_tags %}
+          <a class="tag-pill {% if is_sel %}active{% endif %}" href="/?tab=shelf&f=1&sort={{ sort }}{% for st in selected_tags %}{% if st != t.name %}&tag={{ st | urlencode }}{% endif %}{% endfor %}{% if not is_sel %}&tag={{ t.name | urlencode }}{% endif %}{% if q %}&q={{ q | urlencode }}{% endif %}{% if selected_author %}&author={{ selected_author | urlencode }}{% endif %}">{{ t.name }} ({{ t.count }}){% if is_sel %} ×{% endif %}</a>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div class="select-row">
+        <select class="select-box" name="sort" onchange="this.form.submit()">
+          <option value="newest" {% if sort == 'newest' %}selected{% endif %}>{{ 'Newest' if lang == 'en' else '最新收录' }}</option>
+          <option value="author" {% if sort == 'author' %}selected{% endif %}>{{ 'By author' if lang == 'en' else '按作者排序' }}</option>
+          <option value="title" {% if sort == 'title' %}selected{% endif %}>{{ 'By title' if lang == 'en' else '按书名排序' }}</option>
+        </select>
+        <select class="select-box" name="author" onchange="this.form.submit()">
+          <option value="">{{ 'All authors' if lang == 'en' else '全部作者' }} ({{ authors | length }})</option>
+          {% for a in authors %}
+            <option value="{{ a.name }}" {% if selected_author == a.name %}selected{% endif %}>{{ a.initial }} · {{ a.name }} ({{ a.count }})</option>
+          {% endfor %}
+        </select>
+      </div>
+    </form>
+    {% endif %}
+  </div>
+
+  {% if active_tab == 'stats' %}
+  <div class="stats-wrap">
+    <div class="stat-card">
+      <h3>{{ 'Overview' if lang == 'en' else '概览' }}</h3>
+      <div class="stat-row"><span class="s-label">{{ 'Total books' if lang == 'en' else '总书数' }}</span><span class="s-val">{{ stats.total_books }}{{ '' if lang == 'en' else ' 本' }}</span></div>
+      <div class="stat-row"><span class="s-label">{{ 'Total size' if lang == 'en' else '总大小' }}</span><span class="s-val">{{ stats.total_size }}</span></div>
+    </div>
+    <div class="stat-card">
+      <h3>{{ 'Tags' if lang == 'en' else '标签分布' }}</h3>
+      {% for t in stats.tag_dist %}
+        <div class="stat-row stat-row-bar"><div class="stat-row-top"><span class="s-label">{{ t.name }}</span><span class="s-val">{{ t.count }} ({{ t.pct }}%)</span></div><div class="stat-bar-wrap"><div class="stat-bar-fill" style="width:{{ t.pct }}%"></div></div></div>
+      {% else %}
+        <div class="stat-row"><span class="s-label">{{ 'No data' if lang == 'en' else '暂无数据' }}</span><span class="s-val">—</span></div>
+      {% endfor %}
+    </div>
+    <div class="stat-card">
+      <h3>{{ 'Recently added' if lang == 'en' else '最近添加' }}</h3>
+      {% for r in stats.recent_books %}
+        <div class="stat-row"><span>{{ r.title }}</span><span class="s-label">{{ r.date }}</span></div>
+      {% else %}
+        <div class="stat-row"><span class="s-label">{{ 'No data' if lang == 'en' else '暂无数据' }}</span><span class="s-val">—</span></div>
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+  <div class="list-area" id="k-list">
+    {% if books %}
+      {% for book in books %}
+        <a class="entry{% if enable_covers %} has-cover{% endif %}" href="/download/{{ book.id }}.{{ book.ext | lower }}" onclick="openBookDetail({{ book.id }});return false;">
+          <div class="entry-body">
+            <div class="book-title">{{ book.title or ' ' }}</div>
+            <div class="book-author">{{ book.author or ' ' }}</div>
+            {% if enable_comments %}
+              <div class="book-comment{% if not book.comment %} is-empty{% endif %}">{% if book.comment %}“{{ book.comment }}”{% else %}&nbsp;{% endif %}</div>
+            {% endif %}
+            <div class="book-tags{% if not book.tags %} is-empty{% endif %}">
+              {% if book.tags %}
+                {% for bt in book.tags.replace(',', '，').split('，') %}
+                  {% if bt.strip() %}
+                    <span class="book-tag">{{ bt.strip() }}</span>
+                  {% endif %}
+                {% endfor %}
+              {% else %}
+                &nbsp;
+              {% endif %}
+            </div>
+          </div>
+          {% if enable_covers %}
+          <div class="book-cover-box">
+            <img class="book-cover-img" src="/cover/{{ book.id }}{% if book.cover_ver %}?v={{ book.cover_ver }}{% endif %}" alt="{{ book.title }}" loading="lazy" onerror="this.parentNode.className='book-cover-box no-img';">
+            <span class="book-cover-fallback">{{ book.title[:1] }}</span>
+          </div>
+          {% endif %}
+        </a>
+      {% endfor %}
+    {% else %}
+      <div class="empty">
+        {% if q or selected_author or selected_tags %}
+          {% if lang == 'en' %}No matching books, <a href="/">show all</a>.{% else %}没有符合条件的书，<a href="/">查看全部</a>。{% endif %}
+        {% else %}
+          {{ 'Library is empty. Upload books from Admin or drop files into the watch folder.' if lang == 'en' else '书库为空，请在电脑端打开管理台上传，或把书放进监控目录。' }}
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <div class="bottom" id="k-bottom" {% if active_tab == "stats" %}style="display:none;"{% endif %}>
+    <div class="pager" id="k-pager">
+      <div class="pager-cell pager-prev">
+        {% if total_pages > 1 and page > 1 %}
+          <a href="/?page={{ page - 1 }}&sort={{ sort }}{% if filter_open %}&f=1{% endif %}{% if q %}&q={{ q | urlencode }}{% endif %}{% if selected_author %}&author={{ selected_author | urlencode }}{% endif %}{% for st in selected_tags %}&tag={{ st | urlencode }}{% endfor %}">{{ 'Prev' if lang == 'en' else '上一页' }}</a>
+        {% else %}
+          <span class="pager-disabled" aria-disabled="true">{{ 'Prev' if lang == 'en' else '上一页' }}</span>
+        {% endif %}
+      </div>
+      <div class="pager-cell pager-mid">
+        <span class="current">{% if lang == 'en' %}Page {{ page if total_pages > 0 else 1 }} / {{ total_pages if total_pages > 0 else 1 }}{% else %}第 {{ page if total_pages > 0 else 1 }} / {{ total_pages if total_pages > 0 else 1 }} 页{% endif %}</span>
+      </div>
+      <div class="pager-cell pager-next">
+        {% if total_pages > 1 and page < total_pages %}
+          <a href="/?page={{ page + 1 }}&sort={{ sort }}{% if filter_open %}&f=1{% endif %}{% if q %}&q={{ q | urlencode }}{% endif %}{% if selected_author %}&author={{ selected_author | urlencode }}{% endif %}{% for st in selected_tags %}&tag={{ st | urlencode }}{% endfor %}">{{ 'Next' if lang == 'en' else '下一页' }}</a>
+        {% else %}
+          <span class="pager-disabled" aria-disabled="true">{{ 'Next' if lang == 'en' else '下一页' }}</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Lightweight ES5 adaptive screen-fit page size (saves ks_ps cookie for true server-side pagination) -->
+<script>
+(function () {
+  var CUR_PS = {{ per_page | tojson }};
+  var HAS_PS_PREF = {{ 'true' if has_ps_pref else 'false' }};
+  var listEl = document.getElementById("k-list");
+  var topEl = document.getElementById("k-top");
+  var botEl = document.getElementById("k-bottom");
+
+  function calcFit() {
+    var vw = window.innerWidth || document.documentElement.clientWidth || 600;
+    var vh = window.innerHeight || document.documentElement.clientHeight || 600;
+    var topH = topEl ? topEl.offsetHeight : 110;
+    var botH = botEl ? botEl.offsetHeight : 52;
+    var avail = vh - topH - botH - 8;
+    if (avail < 120) avail = 120;
+    var rowH = 124;
+    if (listEl) {
+      var entries = listEl.getElementsByClassName("entry");
+      if (entries.length && entries[0].offsetHeight > 40) {
+        rowH = entries[0].offsetHeight;
+      } else {
+        rowH = vw <= 899 ? 112 : (vw >= 900 ? 146 : 124);
+      }
+    }
+    var fit = Math.floor(avail / rowH);
+    if (fit < 1) fit = 1;
+    if (fit > 12) fit = 12;
+    return fit;
+  }
+
+  function savePsCookie(n) {
+    try {
+      document.cookie = "ks_ps=" + n + "; path=/; max-age=31536000; SameSite=Lax";
+    } catch (e) {}
+  }
+
+  if (listEl) {
+    var fit = calcFit();
+    savePsCookie(fit);
+    if (!HAS_PS_PREF && fit !== CUR_PS && window.location.search.indexOf("ps=") === -1) {
+      var sep = window.location.search ? "&" : "?";
+      window.location.replace(window.location.pathname + window.location.search + sep + "ps=" + fit);
+      return;
+    }
+    if (window.addEventListener) {
+      var resizeTimer = null;
+      window.addEventListener("resize", function () {
+        if (resizeTimer) clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(function () { savePsCookie(calcFit()); }, 200);
+      });
+    }
+  }
+
+  var filterBtn = document.getElementById("filter-toggle-btn");
+  var filterForm = document.getElementById("filter-form");
+  function syncFilterUrl(isOpen) {
+    if (!window.history || !window.history.replaceState) return;
+    try {
+      var u = window.location.pathname + window.location.search;
+      if (isOpen) {
+        if (!/[?&]f=1(?:&|$)/.test(u)) {
+          u += (u.indexOf("?") === -1 ? "?" : "&") + "f=1";
+          window.history.replaceState(null, "", u);
+        }
+      } else {
+        u = u.replace(/([?&])f=1(&|$)/, function (_, p1, p2) {
+          return p2 === "&" ? p1 : "";
+        });
+        window.history.replaceState(null, "", u || "/");
+      }
+    } catch (e) {}
+  }
+  function buildUrlWithPs(n) {
+    var u = window.location.pathname + window.location.search;
+    if (/[?&]ps=\d+/.test(u)) {
+      u = u.replace(/([?&])ps=\d+/, "$1ps=" + n);
+    } else {
+      u += (u.indexOf("?") === -1 ? "?" : "&") + "ps=" + n;
+    }
+    return u;
+  }
+  function reflowForFilterState() {
+    if (!listEl) return;
+    var newFit = calcFit();
+    savePsCookie(newFit);
+    if (newFit !== CUR_PS) {
+      CUR_PS = newFit;
+      var targetUrl = buildUrlWithPs(newFit);
+      if (window.loadShelfPage) {
+        window.loadShelfPage(targetUrl, false);
+      } else {
+        window.location.replace(targetUrl);
+      }
+    }
+  }
+  if (filterBtn && filterForm) {
+    filterBtn.onclick = function () {
+      var opening = filterForm.className.indexOf("collapsed") !== -1;
+      if (opening) {
+        filterForm.className = "controls";
+        if (filterBtn.className.indexOf("active") === -1) filterBtn.className += " active";
+        syncFilterUrl(true);
+      } else {
+        filterForm.className = "controls collapsed";
+        filterBtn.className = filterBtn.className.replace(/\s*\bactive\b/g, "");
+        syncFilterUrl(false);
+      }
+      reflowForFilterState();
+    };
+  }
+})();
+</script>
+
+<div id="bd-backdrop" class="bd-backdrop" role="dialog" aria-modal="true" aria-labelledby="bd-title" onclick="if(event.target===this)closeBookDetail();">
+  <div class="bd-card">
+    <button type="button" class="bd-close" id="bd-close" onclick="closeBookDetail();" aria-label="{{ 'Close' if lang == 'en' else '关闭' }}" title="{{ 'Close' if lang == 'en' else '关闭' }}">×</button>
+    <div class="bd-body">
+      <div class="bd-scroll" id="bd-scroll"></div>
+      <div class="bd-rail" id="bd-pager">
+        <button type="button" class="bd-arrow" id="bd-up" onclick="scrollBookDetail(-1);" aria-label="{{ 'Page up' if lang == 'en' else '上一屏' }}" title="{{ 'Page up' if lang == 'en' else '上一屏' }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></button>
+        <button type="button" class="bd-arrow" id="bd-down" onclick="scrollBookDetail(1);" aria-label="{{ 'Page down' if lang == 'en' else '下一屏' }}" title="{{ 'Page down' if lang == 'en' else '下一屏' }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+      </div>
+    </div>
+    <div class="bd-footer">
+      <div class="bd-size-note" id="bd-size-note"></div>
+      <a class="bd-download" id="bd-download-btn" href="#">{{ 'Download' if lang == 'en' else '下载' }}</a>
+    </div>
+  </div>
+</div>
+<script type="application/json" id="page-books-meta-json">{{ books | tojson | replace('</', '<\/') }}</script>
+<script>
+(function() {
+  var IS_EN = {{ 'true' if lang == 'en' else 'false' }};
+  var SHOW_COVERS = {{ 'true' if enable_covers else 'false' }};
+  var SHOW_COMMENTS = {{ 'true' if enable_comments else 'false' }};
+  var metaCache = {};
+  var activeBookId = null;
+  window.mergeBookMetaList = function(list) {
+    if (!list || !list.length) return;
+    for (var pm = 0; pm < list.length; pm++) {
+      metaCache[String(list[pm].id)] = list[pm];
+    }
+  };
+  try {
+    var pageMetaEl = document.getElementById('page-books-meta-json');
+    window.mergeBookMetaList(pageMetaEl ? JSON.parse(pageMetaEl.textContent || '[]') : []);
+  } catch (e) {}
+
+  function escHtml(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function fmtLang(code) {
+    if (!code) return '';
+    var c = String(code).toLowerCase();
+    if (c.indexOf('zh') === 0) return IS_EN ? 'Chinese' : '中文';
+    if (c.indexOf('en') === 0) return IS_EN ? 'English' : '英文';
+    return code;
+  }
+  function parseTags(raw) {
+    if (!raw) return [];
+    var parts = String(raw).split(/[,，]/);
+    var out = [];
+    for (var i = 0; i < parts.length; i++) {
+      var t = parts[i].trim();
+      if (t) out.push(t);
+    }
+    return out;
+  }
+  function syncPager() {
+    var sc = document.getElementById('bd-scroll');
+    var pager = document.getElementById('bd-pager');
+    var up = document.getElementById('bd-up');
+    var dn = document.getElementById('bd-down');
+    if (!sc || !pager || !up || !dn) return;
+    var overflow = sc.scrollHeight > sc.clientHeight + 2;
+    pager.classList.toggle('visible', overflow);
+    if (overflow) {
+      up.disabled = sc.scrollTop <= 1;
+      dn.disabled = sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 1;
+    }
+  }
+  function renderBookDetail(b) {
+    var metas = [];
+    if (b.publisher) metas.push((IS_EN ? 'Publisher: ' : '出版社：') + '<strong>' + escHtml(b.publisher) + '</strong>');
+    if (b.pub_date) metas.push((IS_EN ? 'Published: ' : '出版日期：') + '<strong>' + escHtml(b.pub_date) + '</strong>');
+    if (b.language) metas.push((IS_EN ? 'Language: ' : '语言：') + '<strong>' + escHtml(fmtLang(b.language)) + '</strong>');
+    if (b.isbn) metas.push('ISBN: <strong>' + escHtml(b.isbn) + '</strong>');
+    if (b.created_at) metas.push((IS_EN ? 'Added: ' : '收录：') + '<strong>' + escHtml(b.created_at) + '</strong>');
+
+    var html = '<div class="bd-top">';
+    if (SHOW_COVERS) {
+      html += '<img class="bd-cover" src="/cover/' + encodeURIComponent(String(b.id)) + (b.cover_ver ? '?v=' + encodeURIComponent(String(b.cover_ver)) : '') + '" alt="' + escHtml(b.title) + '" onerror="this.style.display=\'none\'">';
+    }
+    html += '<div class="bd-head"><h2 class="bd-title" id="bd-title">' + escHtml(b.title) + '</h2>'
+      + '<div class="bd-author">' + escHtml(b.author) + '</div>';
+    var tags = parseTags(b.tags);
+    if (tags.length) {
+      html += '<div class="bd-tags">';
+      for (var j = 0; j < tags.length; j++) {
+        html += '<span class="bd-tag">' + escHtml(tags[j]) + '</span>';
+      }
+      html += '</div>';
+    }
+    html += '</div></div>';
+    html += '<div class="bd-meta">';
+    for (var k = 0; k < metas.length; k++) {
+      html += '<span>' + metas[k] + '</span>';
+    }
+    html += '</div>';
+
+    if (SHOW_COMMENTS && b.comment) {
+      html += '<div class="bd-section"><div class="bd-section-label">' + (IS_EN ? 'NOTE' : '评语') + '</div>'
+        + '<p class="bd-comment">“' + escHtml(b.comment) + '”</p></div>';
+    }
+    if (b.description) {
+      html += '<div class="bd-section"><div class="bd-section-label">' + (IS_EN ? 'DESCRIPTION' : '简介') + '</div>'
+        + '<p class="bd-desc">' + escHtml(b.description) + '</p></div>';
+    } else if (!b.publisher && !b.pub_date && !b.isbn) {
+      var srcExt = escHtml(b.source_ext || b.ext || '');
+      html += '<div class="bd-section"><div class="bd-section-label">' + (IS_EN ? 'SOURCE' : '来源信息') + '</div>'
+        + '<p class="bd-desc" style="color:var(--ink-3);">'
+        + (IS_EN ? ('No embedded metadata found for this ' + srcExt + ' file.') : ('该 ' + srcExt + ' 文件未包含内嵌简介与出版信息。'))
+        + '</p></div>';
+    }
+
+    var sc = document.getElementById('bd-scroll');
+    sc.innerHTML = html;
+    var dl = document.getElementById('bd-download-btn');
+    var ext = b.ext || 'MOBI';
+    dl.href = '/download/' + encodeURIComponent(String(b.id)) + '.' + encodeURIComponent(ext.toLowerCase());
+    dl.textContent = (IS_EN ? 'Download ' : '下载 ') + ext;
+    var sn = document.getElementById('bd-size-note');
+    if (sn) sn.textContent = b.size || '';
+    sc.scrollTop = 0;
+    syncPager();
+  }
+  window.scrollBookDetail = function(dir) {
+    var sc = document.getElementById('bd-scroll');
+    if (!sc) return;
+    var step = Math.max(80, Math.floor(sc.clientHeight * 0.78));
+    sc.scrollTop = sc.scrollTop + dir * step;
+    syncPager();
+  };
+  window.openBookDetail = function(id) {
+    var key = String(id);
+    activeBookId = key;
+    var bd = document.getElementById('bd-backdrop');
+    var sc = document.getElementById('bd-scroll');
+    var dl = document.getElementById('bd-download-btn');
+    var sn = document.getElementById('bd-size-note');
+    if (!bd || !sc) return;
+
+    if (metaCache[key]) {
+      bd.classList.add('open');
+      renderBookDetail(metaCache[key]);
+      return;
+    }
+
+    sc.innerHTML = '<div style="padding:32px 0;text-align:center;color:var(--ink-3);font-size:13px;">' + (IS_EN ? 'Loading…' : '加载中…') + '</div>';
+    if (sn) sn.textContent = '';
+    if (dl) { dl.href = '#'; dl.textContent = IS_EN ? 'Download' : '下载'; }
+    bd.classList.add('open');
+    syncPager();
+
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', '/api/book/' + encodeURIComponent(key), true);
+    xhr.onreadystatechange = function() {
+      if (xhr.readyState !== 4) return;
+      if (activeBookId !== key) return;
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          var data = JSON.parse(xhr.responseText);
+          metaCache[key] = data;
+          renderBookDetail(data);
+          return;
+        } catch (e) {}
+      }
+      sc.innerHTML = '<div style="padding:32px 0;text-align:center;color:var(--ink-3);font-size:13px;">' + (IS_EN ? 'Failed to load book details.' : '加载书籍详情失败。') + '</div>';
+    };
+    xhr.send();
+  };
+  window.closeBookDetail = function() {
+    var bd = document.getElementById('bd-backdrop');
+    if (bd) bd.classList.remove('open');
+  };
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') window.closeBookDetail();
+  });
+})();
+</script>
+<script type="application/json" id="prefetch-covers-json">{{ prefetch_covers | tojson }}</script>
+<script>
+(function () {
+  var prefetchedImgs = {};
+  var pageHtmlCache = {};
+
+  function prefetchCoverUrls(urls) {
+    if (!urls || !urls.length) return;
+    for (var i = 0; i < urls.length; i++) {
+      var u = urls[i];
+      if (!u || prefetchedImgs[u]) continue;
+      prefetchedImgs[u] = 1;
+      try {
+        var img = new Image();
+        img.src = u;
+      } catch (e) {}
+    }
+  }
+
+  function readJsonScript(id) {
+    try {
+      var el = document.getElementById(id);
+      return el ? JSON.parse(el.textContent || '[]') : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function getNextPageHref() {
+    var nxt = document.querySelector('#k-pager .pager-next a');
+    return nxt ? nxt.getAttribute('href') : '';
+  }
+
+  function prefetchPageHtml(href) {
+    if (!href || pageHtmlCache[href] || typeof XMLHttpRequest === 'undefined') return;
+    pageHtmlCache[href] = '__loading__';
+    try {
+      var xhr = new XMLHttpRequest();
+      xhr.open('GET', href, true);
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4) return;
+        if (xhr.status >= 200 && xhr.status < 300 && xhr.responseText) {
+          pageHtmlCache[href] = xhr.responseText;
+        } else {
+          delete pageHtmlCache[href];
+        }
+      };
+      xhr.send();
+    } catch (e) {
+      delete pageHtmlCache[href];
+    }
+  }
+
+  function schedulePrefetch() {
+    var urls = readJsonScript('prefetch-covers-json');
+    var nextHref = getNextPageHref();
+    setTimeout(function () {
+      prefetchCoverUrls(urls);
+      if (nextHref) prefetchPageHtml(nextHref);
+    }, 400);
+  }
+
+  function swapShelfPage(htmlText, targetUrl, shouldPush) {
+    if (!window.DOMParser) return false;
+    var doc;
+    try {
+      doc = new DOMParser().parseFromString(htmlText, 'text/html');
+    } catch (e) {
+      return false;
+    }
+    var newList = doc.getElementById('k-list');
+    var newPager = doc.getElementById('k-pager');
+    var curList = document.getElementById('k-list');
+    var curPager = document.getElementById('k-pager');
+    if (!newList || !newPager || !curList || !curPager) return false;
+
+    curList.innerHTML = newList.innerHTML;
+    curPager.innerHTML = newPager.innerHTML;
+
+    var newMetaEl = doc.getElementById('page-books-meta-json');
+    var curMetaEl = document.getElementById('page-books-meta-json');
+    if (newMetaEl) {
+      if (curMetaEl) curMetaEl.textContent = newMetaEl.textContent || '[]';
+      try {
+        if (window.mergeBookMetaList) {
+          window.mergeBookMetaList(JSON.parse(newMetaEl.textContent || '[]'));
+        }
+      } catch (e) {}
+    }
+
+    var newPrefEl = doc.getElementById('prefetch-covers-json');
+    var curPrefEl = document.getElementById('prefetch-covers-json');
+    if (newPrefEl && curPrefEl) {
+      curPrefEl.textContent = newPrefEl.textContent || '[]';
+    }
+
+    if (shouldPush && window.history && window.history.pushState) {
+      try {
+        window.history.pushState({ ksShelf: 1, url: targetUrl }, '', targetUrl);
+      } catch (e) {}
+    }
+    if (window.scrollTo) window.scrollTo(0, 0);
+    schedulePrefetch();
+    return true;
+  }
+
+  function loadShelfPage(href, shouldPush) {
+    var cached = pageHtmlCache[href];
+    if (cached && cached !== '__loading__') {
+      if (swapShelfPage(cached, href, shouldPush)) return;
+    }
+    if (typeof XMLHttpRequest === 'undefined' || !window.DOMParser) {
+      window.location.href = href;
+      return;
+    }
+    try {
+      var xhr = new XMLHttpRequest();
+      xhr.open('GET', href, true);
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4) return;
+        if (xhr.status >= 200 && xhr.status < 300 && xhr.responseText) {
+          pageHtmlCache[href] = xhr.responseText;
+          if (!swapShelfPage(xhr.responseText, href, shouldPush)) {
+            window.location.href = href;
+          }
+        } else {
+          window.location.href = href;
+        }
+      };
+      xhr.send();
+    } catch (e) {
+      window.location.href = href;
+    }
+  }
+
+  window.loadShelfPage = loadShelfPage;
+  if (document.getElementById('k-list')) {
+    pageHtmlCache[window.location.pathname + window.location.search] = '';
+    schedulePrefetch();
+
+    document.addEventListener('click', function (ev) {
+      if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+      var node = ev.target;
+      while (node && node !== document) {
+        if (node.tagName === 'A' && node.parentNode && node.parentNode.parentNode && node.parentNode.parentNode.id === 'k-pager') {
+          var href = node.getAttribute('href');
+          if (href && href.indexOf('/') === 0) {
+            ev.preventDefault();
+            loadShelfPage(href, true);
+          }
+          return;
+        }
+        node = node.parentNode;
+      }
+    });
+
+    if (window.addEventListener && window.history && window.history.pushState) {
+      window.addEventListener('popstate', function () {
+        var u = window.location.pathname + window.location.search;
+        if (document.getElementById('k-list')) {
+          loadShelfPage(u, false);
+        }
+      });
+    }
+  }
+})();
+</script>
+</body>
+</html>

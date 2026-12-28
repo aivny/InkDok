@@ -1,0 +1,22 @@
+{
+  "data-share": {
+    "shares": [
+      {
+        "name": "inkdok",
+        "permission": {
+          "rw": [
+            "inkdok"
+          ]
+        }
+      }
+    ]
+  },
+  "docker-project": {
+    "projects": [
+      {
+        "name": "inkdok",
+        "path": "docker"
+      }
+    ]
+  }
+}
