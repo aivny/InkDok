@@ -127,6 +127,26 @@ db_lock = threading.Lock()
 converter_status = {"busy": False, "current_file": ""}
 
 
+def get_effective_converter_status(converting_count: int | None = None) -> dict:
+    """Return converter status across both TCP watcher and UDS gateway processes via SQLite fallback."""
+    busy = bool(converter_status["busy"])
+    current_file = converter_status["current_file"] or ""
+    if not busy or not current_file:
+        with db_lock:
+            conn = get_conn()
+            row = conn.execute(
+                "SELECT source_name, title FROM books WHERE status = 'converting' ORDER BY id DESC LIMIT 1"
+            ).fetchone()
+            conn.close()
+        if row:
+            busy = True
+            if not current_file:
+                current_file = row["source_name"] or row["title"] or ""
+        elif converting_count and converting_count > 0:
+            busy = True
+    return {"busy": busy, "current_file": current_file}
+
+
 def get_conn() -> sqlite3.Connection:
     conn = sqlite3.connect(DB_PATH, check_same_thread=False)
     conn.row_factory = sqlite3.Row
@@ -1301,7 +1321,7 @@ def admin_home(
             "total_pages": total_admin_pages,
             "target_format": TARGET_FORMAT.upper(),
             "ingest_dir": str(INGEST_DIR),
-            "converter_status": converter_status,
+            "converter_status": get_effective_converter_status(),
             "msg": msg,
             "authors": authors,
             "selected_author": author_strip,
@@ -2041,9 +2061,10 @@ def admin_status():
         ready = conn.execute("SELECT COUNT(*) FROM books WHERE status = 'ready'").fetchone()[0]
         error = conn.execute("SELECT COUNT(*) FROM books WHERE status = 'error'").fetchone()[0]
         conn.close()
+    eff = get_effective_converter_status(converting_count=converting)
     return {
-        "busy": converter_status["busy"],
-        "current_file": converter_status["current_file"],
+        "busy": eff["busy"],
+        "current_file": eff["current_file"],
         "converting": converting,
         "ready": ready,
         "error": error,
@@ -2057,5 +2078,5 @@ def healthz():
         "engine": "calibre",
         "calibre_available": bool(shutil.which("ebook-convert")),
         "target_format": TARGET_FORMAT,
-        "busy": converter_status["busy"],
+        "busy": get_effective_converter_status()["busy"],
     }
