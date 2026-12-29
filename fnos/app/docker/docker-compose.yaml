@@ -2,6 +2,7 @@ services:
   inkdok:
     image: aivny/inkdok:0.0.1
     container_name: inkdok
+    network_mode: bridge
     environment:
       - TZ=${TRIM_SYS_TIMEZONE:-Asia/Shanghai}
       - TARGET_FORMAT=${KS_TARGET_FORMAT:-mobi}

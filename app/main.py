@@ -71,23 +71,35 @@ def admin_redirect_url(request: Request, suffix: str = "/admin") -> str:
 
 @app.middleware("http")
 async def fnos_gateway_middleware(request: Request, call_next):
-    path = request.scope.get("path", "/")
+    raw_path = request.scope.get("path", "/") or "/"
+    path = re.sub(r"/{2,}", "/", raw_path)
     via_gateway = GATEWAY_LISTENER
     base_prefix = ""
 
-    # Strip fnOS Unified Gateway prefix if present (e.g. /app/inkdok/admin -> /admin)
-    if GATEWAY_PREFIX and (path == GATEWAY_PREFIX or path.startswith(GATEWAY_PREFIX + "/")):
-        via_gateway = True
-        base_prefix = GATEWAY_PREFIX
-        stripped = path[len(GATEWAY_PREFIX):] or "/"
-        request.scope["path"] = stripped
-        path = stripped
+    has_gateway_prefix = bool(
+        GATEWAY_PREFIX and (path == GATEWAY_PREFIX or path.startswith(GATEWAY_PREFIX + "/"))
+    )
+
+    if via_gateway:
+        # Strip fnOS Unified Gateway prefix only on the dedicated gateway UDS listener.
+        if has_gateway_prefix:
+            base_prefix = GATEWAY_PREFIX
+            stripped = path[len(GATEWAY_PREFIX):] or "/"
+            request.scope["path"] = stripped
+            path = stripped
+    elif ENFORCE_GATEWAY_ADMIN and has_gateway_prefix:
+        # Never treat a prefix-bearing request on the direct TCP port as gateway-authenticated.
+        return HTMLResponse(
+            "<meta charset='utf-8'><p style='font-family:sans-serif;padding:24px;'>"
+            "管理台已启用飞牛统一网关保护，请从飞牛桌面图标打开。</p>",
+            status_code=403,
+        )
 
     request.state.via_gateway = via_gateway
     request.state.base_prefix = base_prefix
 
     # When fnOS Unified Gateway mode is enforced, block /admin* on the direct TCP port
-    # and require X-Trim-Isadmin != 'false' on the gateway listener.
+    # and require X-Trim-Isadmin == 'true' (fail-closed) on the gateway listener.
     if ENFORCE_GATEWAY_ADMIN and path.startswith("/admin"):
         if not via_gateway:
             return HTMLResponse(
@@ -96,7 +108,7 @@ async def fnos_gateway_middleware(request: Request, call_next):
                 status_code=403,
             )
         is_admin_hdr = request.headers.get("x-trim-isadmin", "").strip().lower()
-        if is_admin_hdr == "false":
+        if is_admin_hdr != "true":
             return HTMLResponse(
                 "<meta charset='utf-8'><p style='font-family:sans-serif;padding:24px;'>"
                 "仅飞牛管理员账号可访问管理台。</p>",
@@ -1962,7 +1974,7 @@ def toggle_theme_public(next: str = Query("/")):
     cur = get_setting("theme", "light")
     nxt = "light" if cur == "dark" else "dark"
     set_setting("theme", nxt)
-    safe_next = next if next.startswith("/") else "/"
+    safe_next = next if (next.startswith("/") and not next.startswith("//")) else "/"
     return RedirectResponse(url=safe_next, status_code=303)
 
 
@@ -1972,7 +1984,7 @@ def toggle_lang_public(next: str = Query("/")):
     cur = get_setting("lang", "zh")
     nxt = "en" if cur != "en" else "zh"
     set_setting("lang", nxt)
-    safe_next = next if next.startswith("/") else "/"
+    safe_next = next if (next.startswith("/") and not next.startswith("//")) else "/"
     return RedirectResponse(url=safe_next, status_code=303)
 
 
