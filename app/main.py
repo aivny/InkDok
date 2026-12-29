@@ -291,7 +291,7 @@ def human_size(num: int) -> str:
 
 def read_metadata_from_epub(epub_path: Path) -> tuple[str, str]:
     """Pure-Python EPUB OPF metadata extractor (zero Calibre dependency)."""
-    title = epub_path.stem
+    title = strip_stage_prefix(epub_path.stem)
     author = "未知作者"
     try:
         with zipfile.ZipFile(epub_path, "r") as zf:
@@ -521,7 +521,7 @@ def read_book_extra_metadata(file_path: Path) -> dict[str, str]:
 def read_metadata(file_path: Path) -> tuple[str, str]:
     if file_path.suffix.lower() == ".epub":
         return read_metadata_from_epub(file_path)
-    return file_path.stem, "未知作者"
+    return strip_stage_prefix(file_path.stem), "未知作者"
 
 
 def decode_text_file(txt_path: Path) -> str:
@@ -648,6 +648,7 @@ def process_single_file(src_path: Path, original_name: str | None = None):
         return
 
     title, author = read_metadata(src_path)
+    title = strip_stage_prefix(title).strip() or Path(display_src).stem
     extra_meta = read_book_extra_metadata(src_path)
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     ini, sk = compute_author_sort(author)
