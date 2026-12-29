@@ -563,28 +563,72 @@ def txt_to_html(txt_path: Path, title: str, author: str, out_html: Path) -> Path
 
 
 def run_calibre_convert(input_path: Path, output_path: Path, title: str = "", author: str = ""):
-    """Run Calibre ebook-convert CLI to produce high-fidelity TARGET_FORMAT (dual MOBI6+KF8 / AZW3 / EPUB)."""
+    """Run Calibre ebook-convert CLI to produce high-fidelity TARGET_FORMAT (dual MOBI6+KF8 / AZW3 / EPUB).
+    If the primary high-res attempt fails (e.g. OOM or timeout from oversized SVG rasterization),
+    automatically retry once with the lighter kindle_pw3 profile and without --mobi-keep-original-images.
+    """
     ec = shutil.which("ebook-convert")
     if not ec:
         raise RuntimeError("容器内未找到 ebook-convert，请确认镜像已安装 calibre")
-    cmd = [ec, str(input_path), str(output_path), "--output-profile", "tablet"]
+
     out_ext = output_path.suffix.lower()
-    if out_ext == ".mobi":
-        # Default Calibre writes legacy MOBI6 only, which strips CSS, headings, and breaks TOC.
-        # 'both' produces joint MOBI6+KF8 like kindlegen.
-        cmd += ["--mobi-file-type", "both", "--mobi-keep-original-images", "--share-not-sync", "--toc-title", "目录"]
-    elif out_ext in (".azw3", ".epub"):
-        cmd += ["--toc-title", "目录"]
-    if title:
-        cmd += ["--title", title]
-    if author and author != "未知作者":
-        cmd += ["--authors", author]
     env = os.environ.copy()
     env.setdefault("QT_QPA_PLATFORM", "offscreen")
-    res = subprocess.run(cmd, capture_output=True, text=True, timeout=600, env=env)
-    if res.returncode != 0 or not output_path.exists() or output_path.stat().st_size == 0:
+
+    attempts = [
+        ("tablet", True, 600),
+        ("kindle_pw3", False, 600),
+    ]
+    last_err = ""
+
+    for idx, (profile, keep_images, timeout_sec) in enumerate(attempts):
+        cmd = [ec, str(input_path), str(output_path), "--output-profile", profile]
+        if out_ext == ".mobi":
+            # Default Calibre writes legacy MOBI6 only, which strips CSS, headings, and breaks TOC.
+            # 'both' produces joint MOBI6+KF8 like kindlegen.
+            cmd += ["--mobi-file-type", "both", "--share-not-sync", "--toc-title", "目录"]
+            if keep_images:
+                cmd += ["--mobi-keep-original-images"]
+        elif out_ext in (".azw3", ".epub"):
+            cmd += ["--toc-title", "目录"]
+        if title:
+            cmd += ["--title", title]
+        if author and author != "未知作者":
+            cmd += ["--authors", author]
+
+        if output_path.exists():
+            try:
+                output_path.unlink()
+            except OSError:
+                pass
+
+        try:
+            res = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout_sec, env=env)
+        except subprocess.TimeoutExpired:
+            last_err = f"转码超时（>{timeout_sec}s，profile={profile}），可能包含超大图片或合集册数过多"
+            if idx == 0:
+                print(f"[convert] timeout on {input_path.name} ({profile}), retrying with fallback profile", flush=True)
+            continue
+
+        if res.returncode == 0 and output_path.exists() and output_path.stat().st_size > 0:
+            if idx > 0:
+                print(f"[convert] fallback profile ({profile}) succeeded for {input_path.name}", flush=True)
+            return
+
         err_tail = ((res.stdout or "") + "\n" + (res.stderr or "")).strip()[-500:]
-        raise RuntimeError(err_tail or f"ebook-convert 转换失败（exit={res.returncode}）")
+        if res.returncode == -9:
+            last_err = f"转码进程被系统终止（疑似内存不足 OOM，profile={profile}）。" + (f"\n{err_tail}" if err_tail else "")
+        else:
+            last_err = err_tail or f"ebook-convert 转换失败（exit={res.returncode}, profile={profile}）"
+        if idx == 0:
+            print(f"[convert] failed on {input_path.name} ({profile}, exit={res.returncode}), retrying with fallback profile", flush=True)
+
+    if output_path.exists():
+        try:
+            output_path.unlink()
+        except OSError:
+            pass
+    raise RuntimeError(last_err or "ebook-convert 转换失败")
 
 
 def wait_file_stable(path: Path, wait_sec: float = 1.0) -> bool:

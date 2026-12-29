@@ -633,9 +633,6 @@
             </td>
             <td>
               <div style="display:inline-flex;align-items:center;gap:6px;flex-wrap:nowrap;">
-                {% if book.status == 'ready' %}
-                  <a class="icon-act-btn" href="/download/{{ book.id }}.{{ target_format | lower }}" title="{{ 'Download' if lang == 'en' else '下载' }}" aria-label="{{ 'Download' if lang == 'en' else '下载' }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></a>
-                {% endif %}
                 <form method="post" action="{{ base_prefix }}/admin/delete/{{ book.id }}" style="display:inline-flex;margin:0;" onsubmit="return confirm('{{ 'Delete this book?' if lang == 'en' else '确认删除这本书吗？' }}');">
                   <button class="icon-act-btn is-del" type="submit" title="{{ 'Delete' if lang == 'en' else '删除' }}" aria-label="{{ 'Delete' if lang == 'en' else '删除' }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
                 </form>
@@ -825,9 +822,13 @@
     var checked = getChecked();
     if (!checked.length) return;
     document.getElementById('del-modal-text').textContent = LANG === 'en' ? ('Permanently delete ' + checked.length + ' book(s) and their files? This cannot be undone:') : ('即将永久删除 ' + checked.length + ' 本书（含对应文件），操作无法撤销：');
-    document.getElementById('del-modal-list').innerHTML = checked.map(function (cb) {
-      return '<div>· 《' + cb.dataset.title + '》</div>';
-    }).join('');
+    var delList = document.getElementById('del-modal-list');
+    delList.innerHTML = '';
+    checked.forEach(function (cb) {
+      var item = document.createElement('div');
+      item.textContent = '· 《' + (cb.dataset.title || '') + '》';
+      delList.appendChild(item);
+    });
     document.getElementById('del-modal').classList.add('open');
   }
   function closeBatchDeleteModal() { document.getElementById('del-modal').classList.remove('open'); }
