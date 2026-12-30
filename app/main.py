@@ -276,23 +276,53 @@ def format_authors(raw: str) -> str:
     return ", ".join(items) if items else "未知作者"
 
 
+_SORT_STRIP_CHARS = " \t\r\n《》〈〉「」『』“”\"'()（）[]【】·•"
+
+
+def compute_text_sort_key(text: str) -> str:
+    """Return lowercase pinyin/ASCII sort key (strips leading/trailing quotes & brackets)."""
+    cleaned = (text or "").strip(_SORT_STRIP_CHARS)
+    if not cleaned:
+        return "zzz"
+    if _lazy_pinyin is not None:
+        try:
+            py_list = _lazy_pinyin(cleaned, style=_PinyinStyle.NORMAL)
+            joined = "".join(py_list).strip().lower()
+            if joined:
+                return joined
+        except Exception:
+            pass
+    return cleaned.lower()
+
+
 def compute_author_sort(author: str) -> tuple[str, str]:
     """Return (initial_letter, sort_key) for the first author (supports Chinese pinyin)."""
     items = parse_authors(author or "")
     name = items[0] if items else ""
-    if not name or name in ("未知作者", "未知作者"):
+    if not name or name == "未知作者":
         return "#", "zzz"
-    if _lazy_pinyin is not None:
-        try:
-            py_list = _lazy_pinyin(name, style=_PinyinStyle.NORMAL)
-            joined = "".join(py_list).strip().lower()
-            if joined:
-                first = joined[0].upper()
-                return (first if "A" <= first <= "Z" else "#"), joined
-        except Exception:
-            pass
-    first = name[0].upper()
-    return (first if "A" <= first <= "Z" else "#"), name.lower()
+    key = compute_text_sort_key(name)
+    first = key[0].upper() if key else "#"
+    return (first if "A" <= first <= "Z" else "#"), key
+
+
+def sort_book_rows(rows: list, sort_mode: str) -> list:
+    """Sort book rows in Python using pinyin-aware keys for title and author."""
+    if sort_mode == "title":
+        return sorted(
+            rows,
+            key=lambda r: (compute_text_sort_key(r["title"] or ""), -int(r["id"])),
+        )
+    if sort_mode == "author":
+        def _author_key(r):
+            items = parse_authors(r["author"] or "")
+            first_author = items[0] if items else ""
+            is_unknown = (not first_author) or (first_author == "未知作者")
+            a_key = "zzz" if is_unknown else compute_text_sort_key(first_author)
+            t_key = compute_text_sort_key(r["title"] or "")
+            return (1 if is_unknown else 0, a_key, t_key, -int(r["id"]))
+        return sorted(rows, key=_author_key)
+    return sorted(rows, key=lambda r: -int(r["id"]))
 
 
 def init_db():
@@ -345,6 +375,15 @@ def init_db():
         conn.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('site_name', 'InkDok')")
         conn.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('theme', 'light')")
         conn.execute("UPDATE books SET cover_ver = ? WHERE cover_ver = 0", (int(time.time()),))
+        stale_authors = conn.execute(
+            "SELECT id, author FROM books WHERE (author_sort = '' OR author_sort = 'zzz') AND author != '' AND author != '未知作者'"
+        ).fetchall()
+        for _sid, _sauthor in stale_authors:
+            _ini, _sk = compute_author_sort(_sauthor)
+            conn.execute(
+                "UPDATE books SET author_initial = ?, author_sort = ? WHERE id = ?",
+                (_ini, _sk, _sid),
+            )
         conn.commit()
         conn.close()
 
@@ -1056,6 +1095,7 @@ def kindle_home(
             "SELECT id, title, file_size, tags, created_at FROM books WHERE status = 'ready' ORDER BY id DESC"
         ).fetchall()
         conn.close()
+    candidate_rows = sort_book_rows(list(candidate_rows), sort_mode)
 
     # Step 1: Apply multi-tag INTERSECTION (AND) filter before computing available authors
     if selected_tags:
@@ -1318,6 +1358,7 @@ def admin_home(
         all_books_rows = conn.execute(f"SELECT * FROM books ORDER BY {order_sql}").fetchall()
         all_tag_rows = conn.execute("SELECT tags FROM books").fetchall()
         conn.close()
+    all_books_rows = sort_book_rows(list(all_books_rows), sort_mode)
 
     admin_author_map: dict[str, dict] = {}
     for br in all_books_rows:
