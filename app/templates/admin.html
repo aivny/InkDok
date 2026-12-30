@@ -501,7 +501,7 @@
     </form>
   </div>
 
-  <div class="card">
+  <div class="card" id="admin-books-card">
     <h2>{% if lang == 'en' %}Books ({{ total_count }}){% else %}图书 ({{ total_count }}){% endif %}</h2>
     <div class="filter-bar">
       <div>
@@ -517,7 +517,7 @@
         {% if authors %}
         <div style="display:inline-flex;align-items:center;gap:6px;">
           <strong>{{ 'Author: ' if lang == 'en' else '作者：' }}</strong>
-          <select class="text-input" aria-label="{{ 'Filter by author' if lang == 'en' else '按作者筛选' }}" onchange="location.href=this.value" style="padding:4px 8px;min-width:150px;max-width:240px;">
+          <select class="text-input" aria-label="{{ 'Filter by author' if lang == 'en' else '按作者筛选' }}" onchange="if(window.navigateAdminBooks){window.navigateAdminBooks(this.value);}else{location.href=this.value;}" style="padding:4px 8px;min-width:150px;max-width:240px;">
             <option value="{{ base_prefix }}/admin?sort={{ sort }}{% if selected_tags %}&tag={{ selected_tags | join(',') | urlencode }}{% endif %}" {% if not selected_author %}selected{% endif %}>{{ 'All authors' if lang == 'en' else '全部作者' }} ({{ authors | length }})</option>
             {% for a in authors %}
               <option value="{{ base_prefix }}/admin?sort={{ sort }}&author={{ a.name | urlencode }}{% if selected_tags %}&tag={{ selected_tags | join(',') | urlencode }}{% endif %}" {% if selected_author == a.name %}selected{% endif %}>{{ a.initial }} · {{ a.name }} ({{ a.count }})</option>
@@ -1213,5 +1213,132 @@
 
 
 
+
+<script>
+  (function () {
+    var card = document.getElementById('admin-books-card');
+    if (!card || typeof XMLHttpRequest === 'undefined' || !window.DOMParser) return;
+
+    var adminPrefix = (typeof BASE_PREFIX !== 'undefined' ? BASE_PREFIX : '') + '/admin';
+    var swapSeq = 0;
+
+    function isBooksCardUrl(href) {
+      if (!href) return false;
+      return href === adminPrefix || href.indexOf(adminPrefix + '?') === 0 || href.indexOf('/admin?') === 0 || href === '/admin';
+    }
+
+    function swapAdminCard(htmlText, targetUrl, shouldPush) {
+      var doc;
+      try {
+        doc = new DOMParser().parseFromString(htmlText, 'text/html');
+      } catch (e) {
+        return false;
+      }
+      var newCard = doc.getElementById('admin-books-card');
+      var curCard = document.getElementById('admin-books-card');
+      if (!newCard || !curCard) return false;
+
+      var oldSearchEl = document.getElementById('admin-search-input');
+      var prevSearchVal = oldSearchEl ? oldSearchEl.value : '';
+
+      curCard.innerHTML = newCard.innerHTML;
+
+      var newSearchEl = document.getElementById('admin-search-input');
+      if (newSearchEl && prevSearchVal) {
+        newSearchEl.value = prevSearchVal;
+        if (typeof filterAdminBooks === 'function') {
+          filterAdminBooks(prevSearchVal);
+        }
+      }
+      if (typeof syncBatchState === 'function') {
+        try { syncBatchState(); } catch (e) {}
+      }
+      if (typeof dirtyIds !== 'undefined') {
+        try {
+          for (var k in dirtyIds) {
+            if (Object.prototype.hasOwnProperty.call(dirtyIds, k)) delete dirtyIds[k];
+          }
+        } catch (e) {}
+      }
+      if (typeof syncDirtyUI === 'function') {
+        try { syncDirtyUI(); } catch (e) {}
+      }
+
+      if (shouldPush && window.history && window.history.pushState) {
+        try {
+          window.history.pushState({ adminCard: 1, url: targetUrl }, '', targetUrl);
+        } catch (e) {}
+      }
+      return true;
+    }
+
+    function navigateAdminBooks(targetUrl, shouldPush) {
+      if (typeof shouldPush === 'undefined') shouldPush = true;
+      if (!isBooksCardUrl(targetUrl)) {
+        window.location.href = targetUrl;
+        return;
+      }
+      var curCard = document.getElementById('admin-books-card');
+      if (curCard) curCard.style.opacity = '0.65';
+      var mySeq = ++swapSeq;
+      try {
+        var xhr = new XMLHttpRequest();
+        xhr.open('GET', targetUrl, true);
+        xhr.onreadystatechange = function () {
+          if (xhr.readyState !== 4 || mySeq !== swapSeq) return;
+          var c = document.getElementById('admin-books-card');
+          if (c) c.style.opacity = '';
+          if (xhr.status >= 200 && xhr.status < 300 && xhr.responseText) {
+            if (!swapAdminCard(xhr.responseText, targetUrl, shouldPush)) {
+              window.location.href = targetUrl;
+            }
+          } else {
+            window.location.href = targetUrl;
+          }
+        };
+        xhr.send();
+      } catch (e) {
+        if (curCard) curCard.style.opacity = '';
+        window.location.href = targetUrl;
+      }
+    }
+
+    window.navigateAdminBooks = navigateAdminBooks;
+
+    card.addEventListener('click', function (ev) {
+      if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+      var node = ev.target;
+      while (node && node !== card) {
+        if (node.tagName === 'A') {
+          var isPill = node.className && (' ' + node.className + ' ').indexOf(' pill-link ') !== -1;
+          var inPager = false;
+          var pNode = node.parentNode;
+          while (pNode && pNode !== card) {
+            if (pNode.id === 'admin-pager') { inPager = true; break; }
+            pNode = pNode.parentNode;
+          }
+          if (isPill || inPager) {
+            var href = node.getAttribute('href');
+            if (isBooksCardUrl(href)) {
+              ev.preventDefault();
+              navigateAdminBooks(href, true);
+            }
+          }
+          return;
+        }
+        node = node.parentNode;
+      }
+    });
+
+    if (window.addEventListener && window.history && window.history.pushState) {
+      window.addEventListener('popstate', function () {
+        var u = window.location.pathname + window.location.search;
+        if (isBooksCardUrl(u)) {
+          navigateAdminBooks(u, false);
+        }
+      });
+    }
+  })();
+</script>
 </body>
 </html>
