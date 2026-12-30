@@ -19,6 +19,17 @@
         ]
       },
       {
+        "type": "password",
+        "field": "KS_SHELF_PASSWORD",
+        "label": "书架访问密码（直连端口登录用）",
+        "rules": [
+          {
+            "required": true,
+            "message": "请设置书架访问密码"
+          }
+        ]
+      },
+      {
         "type": "text",
         "field": "KS_INGEST_DIR",
         "label": "丢书监控目录（宿主机绝对路径）",

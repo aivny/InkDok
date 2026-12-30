@@ -35,6 +35,7 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    a, button { -webkit-tap-highlight-color: transparent; }
     html, body {
       background: var(--paper);
       color: var(--ink);
@@ -220,7 +221,10 @@
       text-decoration: none;
       color: inherit;
       cursor: pointer;
+      outline: none;
+      -webkit-tap-highlight-color: transparent;
     }
+    a.entry:focus { outline: none; background: transparent; }
     @media (hover: hover) { a.entry:hover { background: var(--hover-bg); } }
     a.entry:active { background: var(--hover-bg); }
     .entry.hidden, a.entry.hidden, a.entry.has-cover.hidden { display: none !important; }

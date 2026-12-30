@@ -11,6 +11,7 @@ services:
       - GATEWAY_SOCKET=/app/target/app.sock
       - GATEWAY_PREFIX=/app/inkdok
       - ENFORCE_GATEWAY_ADMIN=true
+      - SHELF_PASSWORD=${KS_SHELF_PASSWORD:-}
     volumes:
       - ${TRIM_PKGVAR}/data:/data
       - ${KS_INGEST_DIR:-/vol1/1000/kindle-ingest}:/ingest

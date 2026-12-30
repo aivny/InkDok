@@ -1,8 +1,10 @@
 from typing import Optional
 import hashlib
+import hmac
 import html
 import os
 import re
+import secrets
 import shutil
 import sqlite3
 import subprocess
@@ -39,6 +41,15 @@ GATEWAY_PREFIX = os.getenv("GATEWAY_PREFIX", "").strip().rstrip("/")
 ENFORCE_GATEWAY_ADMIN = os.getenv("ENFORCE_GATEWAY_ADMIN", "false").lower() in ("1", "true", "yes")
 GATEWAY_LISTENER = os.getenv("GATEWAY_LISTENER", "0") == "1"
 DISABLE_WATCHER = os.getenv("DISABLE_WATCHER", "0") == "1"
+SHELF_PASSWORD = os.getenv("SHELF_PASSWORD", "")
+SHELF_COOKIE_NAME = "inkdok_shelf_auth"
+SHELF_THEME_COOKIE = "inkdok_theme"
+SHELF_LANG_COOKIE = "inkdok_lang"
+SHELF_COOKIE_DAYS = max(1, min(365, int(os.getenv("SHELF_COOKIE_DAYS", "30") or "30")))
+SHELF_MAX_FAILS = 10
+SHELF_FAIL_WINDOW_SEC = 300
+_login_fail_lock = threading.Lock()
+_login_fails: dict[str, list[float]] = {}
 ARCHIVE_DIR = DATA_DIR / "originals"
 COVERS_DIR = DATA_DIR / "covers"
 
@@ -67,6 +78,85 @@ def get_base_prefix(request: Request) -> str:
 def admin_redirect_url(request: Request, suffix: str = "/admin") -> str:
     prefix = get_base_prefix(request)
     return f"{prefix}{suffix}"
+
+
+
+def _safe_next_url(raw: str) -> str:
+    if raw and raw.startswith("/") and not raw.startswith("//"):
+        return raw
+    return "/"
+
+
+def _is_shelf_auth_required() -> bool:
+    return ENFORCE_GATEWAY_ADMIN or bool(SHELF_PASSWORD)
+
+
+def _get_shelf_auth_secret() -> str:
+    val = get_setting("shelf_auth_secret", "")
+    if val:
+        return val
+    secret = secrets.token_hex(32)
+    set_setting("shelf_auth_secret", secret)
+    return secret
+
+
+def _make_shelf_token(password: str, secret: str) -> str:
+    exp = int(time.time()) + SHELF_COOKIE_DAYS * 86400
+    pw_digest = hashlib.sha256(password.encode("utf-8")).hexdigest()
+    payload = f"{exp}.{pw_digest}"
+    sig = hmac.new(secret.encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
+    return f"{exp}.{sig}"
+
+
+def _verify_shelf_token(token: str) -> bool:
+    if not token or not SHELF_PASSWORD or "." not in token:
+        return False
+    parts = token.split(".", 1)
+    if len(parts) != 2 or not parts[0].isdigit():
+        return False
+    exp = int(parts[0])
+    if exp < int(time.time()):
+        return False
+    secret = _get_shelf_auth_secret()
+    pw_digest = hashlib.sha256(SHELF_PASSWORD.encode("utf-8")).hexdigest()
+    payload = f"{exp}.{pw_digest}"
+    expected_sig = hmac.new(secret.encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
+    return hmac.compare_digest(parts[1], expected_sig)
+
+
+def _is_rate_limited(ip: str) -> bool:
+    now = time.time()
+    with _login_fail_lock:
+        recent = [t for t in _login_fails.get(ip, []) if now - t < SHELF_FAIL_WINDOW_SEC]
+        _login_fails[ip] = recent
+        return len(recent) >= SHELF_MAX_FAILS
+
+
+def _record_login_fail(ip: str):
+    now = time.time()
+    with _login_fail_lock:
+        recent = [t for t in _login_fails.get(ip, []) if now - t < SHELF_FAIL_WINDOW_SEC]
+        recent.append(now)
+        _login_fails[ip] = recent
+
+
+def _clear_login_fails(ip: str):
+    with _login_fail_lock:
+        _login_fails.pop(ip, None)
+
+
+def _effective_theme(request: Request) -> str:
+    c = (request.cookies.get(SHELF_THEME_COOKIE) or "").strip().lower()
+    if c in ("light", "dark"):
+        return c
+    return get_setting("theme", "light")
+
+
+def _effective_lang(request: Request) -> str:
+    c = (request.cookies.get(SHELF_LANG_COOKIE) or "").strip().lower()
+    if c in ("zh", "en"):
+        return c
+    return get_setting("lang", "zh")
 
 
 @app.middleware("http")
@@ -114,6 +204,21 @@ async def fnos_gateway_middleware(request: Request, call_next):
                 "仅飞牛管理员账号可访问管理台。</p>",
                 status_code=403,
             )
+
+    # Protect direct TCP listener shelf/download/API/toggle endpoints when auth is enabled
+    if not via_gateway and _is_shelf_auth_required() and path not in ("/healthz", "/login", "/logout"):
+        if ENFORCE_GATEWAY_ADMIN and not SHELF_PASSWORD:
+            return HTMLResponse(
+                "<meta charset='utf-8'><p style='font-family:sans-serif;padding:24px;'>"
+                "未配置书架访问密码，直连端口已出于安全原因禁用。</p>",
+                status_code=403,
+            )
+        token = request.cookies.get(SHELF_COOKIE_NAME, "")
+        if not _verify_shelf_token(token):
+            if path in ("/", "/theme/toggle", "/lang/toggle") and request.method == "GET":
+                raw_target = path + (f"?{request.url.query}" if request.url.query else "")
+                return RedirectResponse(url=f"/login?next={quote(_safe_next_url(raw_target))}", status_code=303)
+            return JSONResponse({"detail": "Authentication required"}, status_code=401)
 
     response = await call_next(request)
     if base_prefix and "location" in response.headers:
@@ -1117,8 +1222,8 @@ def kindle_home(
             "enable_comments": get_setting("enable_comments", "1") == "1",
             "enable_covers": enable_covers_flag,
             "site_name": get_setting("site_name", "InkDok"),
-            "theme": get_setting("theme", "light"),
-            "lang": get_setting("lang", "zh"),
+            "theme": _effective_theme(request),
+            "lang": _effective_lang(request),
             "selected_tags": selected_tags,
             "shelf_tags": shelf_tags,
             "selected_tag": selected_tags[0] if selected_tags else "",
@@ -2035,22 +2140,123 @@ def admin_update_lang(lang: str = Form("zh")):
 
 
 @app.get("/theme/toggle")
-def toggle_theme_public(next: str = Query("/")):
-    cur = get_setting("theme", "light")
+def toggle_theme_public(request: Request, next: str = Query("/")):
+    cur = _effective_theme(request)
     nxt = "light" if cur == "dark" else "dark"
-    set_setting("theme", nxt)
-    safe_next = next if (next.startswith("/") and not next.startswith("//")) else "/"
-    return RedirectResponse(url=safe_next, status_code=303)
-
+    resp = RedirectResponse(url=_safe_next_url(next), status_code=303)
+    resp.set_cookie(
+        key=SHELF_THEME_COOKIE,
+        value=nxt,
+        max_age=365 * 86400,
+        httponly=True,
+        samesite="lax",
+        path="/",
+    )
+    return resp
 
 
 @app.get("/lang/toggle")
-def toggle_lang_public(next: str = Query("/")):
-    cur = get_setting("lang", "zh")
+def toggle_lang_public(request: Request, next: str = Query("/")):
+    cur = _effective_lang(request)
     nxt = "en" if cur != "en" else "zh"
-    set_setting("lang", nxt)
-    safe_next = next if (next.startswith("/") and not next.startswith("//")) else "/"
-    return RedirectResponse(url=safe_next, status_code=303)
+    resp = RedirectResponse(url=_safe_next_url(next), status_code=303)
+    resp.set_cookie(
+        key=SHELF_LANG_COOKIE,
+        value=nxt,
+        max_age=365 * 86400,
+        httponly=True,
+        samesite="lax",
+        path="/",
+    )
+    return resp
+
+
+@app.get("/login", response_class=HTMLResponse)
+def login_page(request: Request, next: str = Query("/")):
+    safe_next = _safe_next_url(next)
+    if not _is_shelf_auth_required():
+        return RedirectResponse(url=safe_next, status_code=303)
+    if ENFORCE_GATEWAY_ADMIN and not SHELF_PASSWORD:
+        return HTMLResponse(
+            "<meta charset='utf-8'><p style='font-family:sans-serif;padding:24px;'>"
+            "未配置书架访问密码，直连端口已出于安全原因禁用。</p>",
+            status_code=403,
+        )
+    if _verify_shelf_token(request.cookies.get(SHELF_COOKIE_NAME, "")):
+        return RedirectResponse(url=safe_next, status_code=303)
+    return templates.TemplateResponse(
+        request=request,
+        name="login.html",
+        context={
+            "site_name": get_setting("site_name", "InkDok"),
+            "lang": _effective_lang(request),
+            "next_url": safe_next,
+            "error": "",
+            "cookie_days": SHELF_COOKIE_DAYS,
+        },
+    )
+
+
+@app.post("/login")
+def login_submit(request: Request, password: str = Form(""), next: str = Form("/")):
+    safe_next = _safe_next_url(next)
+    if not _is_shelf_auth_required():
+        return RedirectResponse(url=safe_next, status_code=303)
+    if ENFORCE_GATEWAY_ADMIN and not SHELF_PASSWORD:
+        return HTMLResponse(
+            "<meta charset='utf-8'><p style='font-family:sans-serif;padding:24px;'>"
+            "未配置书架访问密码，直连端口已出于安全原因禁用。</p>",
+            status_code=403,
+        )
+    client_ip = (request.client.host if request.client else "unknown") or "unknown"
+    lang = _effective_lang(request)
+    if _is_rate_limited(client_ip):
+        return templates.TemplateResponse(
+            request=request,
+            name="login.html",
+            status_code=429,
+            context={
+                "site_name": get_setting("site_name", "InkDok"),
+                "lang": lang,
+                "next_url": safe_next,
+                "error": "尝试次数过多，请 5 分钟后再试。" if lang != "en" else "Too many attempts. Please wait 5 minutes.",
+                "cookie_days": SHELF_COOKIE_DAYS,
+            },
+        )
+    if not hmac.compare_digest(password.encode("utf-8"), SHELF_PASSWORD.encode("utf-8")):
+        _record_login_fail(client_ip)
+        return templates.TemplateResponse(
+            request=request,
+            name="login.html",
+            status_code=401,
+            context={
+                "site_name": get_setting("site_name", "InkDok"),
+                "lang": lang,
+                "next_url": safe_next,
+                "error": "密码错误，请重试。" if lang != "en" else "Incorrect password.",
+                "cookie_days": SHELF_COOKIE_DAYS,
+            },
+        )
+    _clear_login_fails(client_ip)
+    token = _make_shelf_token(SHELF_PASSWORD, _get_shelf_auth_secret())
+    resp = RedirectResponse(url=safe_next, status_code=303)
+    resp.set_cookie(
+        key=SHELF_COOKIE_NAME,
+        value=token,
+        max_age=SHELF_COOKIE_DAYS * 86400,
+        httponly=True,
+        samesite="lax",
+        path="/",
+    )
+    return resp
+
+
+@app.get("/logout")
+@app.post("/logout")
+def logout():
+    resp = RedirectResponse(url="/login", status_code=303)
+    resp.delete_cookie(key=SHELF_COOKIE_NAME, path="/")
+    return resp
 
 
 @app.get("/admin/status")
