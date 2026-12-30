@@ -749,7 +749,7 @@
         </a>
         </div>
       </div>
-      <div class="meta-pills">
+      <div class="meta-pills" id="k-meta-pills">
         <span class="meta-pill">{{ stats.total_books }} {{ 'books' if lang == 'en' else '本' }}</span>
         {% if q or selected_author or selected_tags %}
           <span class="meta-pill" style="color:var(--ink);font-weight:600;">{% if lang == 'en' %}{{ total }} found{% else %}筛选出 {{ total }} 本{% endif %}</span>
@@ -767,20 +767,19 @@
     <form class="controls{% if not filter_open %} collapsed{% endif %}" method="get" action="/" id="filter-form">
       <input type="hidden" name="tab" value="shelf">
       <input type="hidden" name="f" value="1">
+      <input type="hidden" name="sort" value="{{ sort }}">
       {% for st in selected_tags %}<input type="hidden" name="tag" value="{{ st }}">{% endfor %}
-      <input class="search-input" type="search" name="q" value="{{ q }}" placeholder="{{ 'Search title or author…' if lang == 'en' else '搜索书名或作者…' }}" enterkeyhint="search">
+      <input class="search-input" id="shelf-search-input" type="search" name="q" value="{{ q }}" placeholder="{{ 'Search title or author…' if lang == 'en' else '搜索书名或作者…' }}" enterkeyhint="search" autocomplete="off">
 
-      {% if shelf_tags %}
-      <div class="tag-row">
-        <a class="tag-pill {% if not selected_tags %}active{% endif %}" href="/?tab=shelf&f=1&sort={{ sort }}{% if q %}&q={{ q | urlencode }}{% endif %}{% if selected_author %}&author={{ selected_author | urlencode }}{% endif %}">{{ 'All' if lang == 'en' else '全部' }} ({{ stats.total_books }})</a>
+      <div class="tag-row" id="k-tag-row"{% if not shelf_tags and not q and not selected_tags %} style="display:none;"{% endif %}>
+        <a class="tag-pill {% if not selected_tags %}active{% endif %}" href="/?tab=shelf&f=1&sort={{ sort }}{% if q %}&q={{ q | urlencode }}{% endif %}{% if selected_author %}&author={{ selected_author | urlencode }}{% endif %}">{{ 'All' if lang == 'en' else '全部' }} ({{ total }})</a>
         {% for t in shelf_tags %}
           {% set is_sel = t.name in selected_tags %}
           <a class="tag-pill {% if is_sel %}active{% endif %}" href="/?tab=shelf&f=1&sort={{ sort }}{% for st in selected_tags %}{% if st != t.name %}&tag={{ st | urlencode }}{% endif %}{% endfor %}{% if not is_sel %}&tag={{ t.name | urlencode }}{% endif %}{% if q %}&q={{ q | urlencode }}{% endif %}{% if selected_author %}&author={{ selected_author | urlencode }}{% endif %}">{{ t.name }} ({{ t.count }}){% if is_sel %} ×{% endif %}</a>
         {% endfor %}
       </div>
-      {% endif %}
 
-      <div class="sort-row">
+      <div class="sort-row" id="k-sort-row">
         <span class="sort-label">{{ 'Sort:' if lang == 'en' else '排序：' }}</span>
         <a class="tag-pill {% if sort == 'newest' %}active{% endif %}" href="/?f=1&sort=newest{% if q %}&q={{ q | urlencode }}{% endif %}{% for st in selected_tags %}&tag={{ st | urlencode }}{% endfor %}">{{ 'Newest' if lang == 'en' else '最新收录' }}</a>
         <a class="tag-pill {% if sort == 'author' %}active{% endif %}" href="/?f=1&sort=author{% if q %}&q={{ q | urlencode }}{% endif %}{% for st in selected_tags %}&tag={{ st | urlencode }}{% endfor %}">{{ 'Author' if lang == 'en' else '按作者' }}</a>
@@ -1233,7 +1232,7 @@
     }, 400);
   }
 
-  function swapShelfPage(htmlText, targetUrl, shouldPush) {
+  function swapShelfPage(htmlText, targetUrl, shouldPush, isLiveSearch) {
     if (!window.DOMParser) return false;
     var doc;
     try {
@@ -1249,6 +1248,21 @@
 
     curList.innerHTML = newList.innerHTML;
     curPager.innerHTML = newPager.innerHTML;
+
+    var newMetaPills = doc.getElementById('k-meta-pills');
+    var curMetaPills = document.getElementById('k-meta-pills');
+    if (newMetaPills && curMetaPills) curMetaPills.innerHTML = newMetaPills.innerHTML;
+
+    var newTagRow = doc.getElementById('k-tag-row');
+    var curTagRow = document.getElementById('k-tag-row');
+    if (newTagRow && curTagRow) {
+      curTagRow.innerHTML = newTagRow.innerHTML;
+      curTagRow.style.display = newTagRow.style.display || '';
+    }
+
+    var newSortRow = doc.getElementById('k-sort-row');
+    var curSortRow = document.getElementById('k-sort-row');
+    if (newSortRow && curSortRow) curSortRow.innerHTML = newSortRow.innerHTML;
 
     var newMetaEl = doc.getElementById('page-books-meta-json');
     var curMetaEl = document.getElementById('page-books-meta-json');
@@ -1267,12 +1281,16 @@
       curPrefEl.textContent = newPrefEl.textContent || '[]';
     }
 
-    if (shouldPush && window.history && window.history.pushState) {
+    if (window.history) {
       try {
-        window.history.pushState({ ksShelf: 1, url: targetUrl }, '', targetUrl);
+        if (isLiveSearch && window.history.replaceState) {
+          window.history.replaceState({ ksShelf: 1, url: targetUrl }, '', targetUrl);
+        } else if (shouldPush && window.history.pushState) {
+          window.history.pushState({ ksShelf: 1, url: targetUrl }, '', targetUrl);
+        }
       } catch (e) {}
     }
-    if (window.scrollTo) window.scrollTo(0, 0);
+    if (!isLiveSearch && window.scrollTo) window.scrollTo(0, 0);
     schedulePrefetch();
     return true;
   }
@@ -1333,6 +1351,77 @@
         if (document.getElementById('k-list')) {
           loadShelfPage(u, false);
         }
+      });
+    }
+
+    var searchInput = document.getElementById('shelf-search-input');
+    var searchForm = document.getElementById('filter-form');
+    if (searchInput && searchForm && window.addEventListener) {
+      var searchTimer = null;
+      var searchComposing = false;
+      var searchSeq = 0;
+      var lastSearchedQ = searchInput.value || '';
+
+      function buildSearchUrl() {
+        var parts = ['tab=shelf', 'f=1'];
+        var inputs = searchForm.getElementsByTagName('input');
+        for (var i = 0; i < inputs.length; i++) {
+          var inp = inputs[i];
+          var name = inp.getAttribute('name');
+          var val = inp.value || '';
+          if (!name || name === 'tab' || name === 'f') continue;
+          if (name === 'q') {
+            if (val.replace(/^\s+|\s+$/g, '') !== '') {
+              parts.push('q=' + encodeURIComponent(val));
+            }
+          } else if (val !== '') {
+            parts.push(encodeURIComponent(name) + '=' + encodeURIComponent(val));
+          }
+        }
+        return '/?' + parts.join('&');
+      }
+
+      function runLiveSearch() {
+        var curQ = searchInput.value || '';
+        if (curQ === lastSearchedQ) return;
+        lastSearchedQ = curQ;
+        var targetUrl = buildSearchUrl();
+        if (typeof XMLHttpRequest === 'undefined' || !window.DOMParser) {
+          searchForm.submit();
+          return;
+        }
+        var mySeq = ++searchSeq;
+        try {
+          var xhr = new XMLHttpRequest();
+          xhr.open('GET', targetUrl, true);
+          xhr.onreadystatechange = function () {
+            if (xhr.readyState !== 4 || mySeq !== searchSeq) return;
+            if (xhr.status >= 200 && xhr.status < 300 && xhr.responseText) {
+              pageHtmlCache[targetUrl] = xhr.responseText;
+              swapShelfPage(xhr.responseText, targetUrl, false, true);
+            }
+          };
+          xhr.send();
+        } catch (e) {}
+      }
+
+      searchInput.addEventListener('compositionstart', function () {
+        searchComposing = true;
+        if (searchTimer) clearTimeout(searchTimer);
+      });
+      searchInput.addEventListener('compositionend', function () {
+        searchComposing = false;
+        if (searchTimer) clearTimeout(searchTimer);
+        searchTimer = setTimeout(runLiveSearch, 280);
+      });
+      searchInput.addEventListener('input', function () {
+        if (searchComposing) return;
+        if (searchTimer) clearTimeout(searchTimer);
+        searchTimer = setTimeout(runLiveSearch, 350);
+      });
+      searchInput.addEventListener('search', function () {
+        if (searchTimer) clearTimeout(searchTimer);
+        runLiveSearch();
       });
     }
   }
