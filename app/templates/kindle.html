@@ -224,8 +224,7 @@
       outline: none;
       -webkit-tap-highlight-color: transparent;
     }
-    a.entry:focus { outline: none; background: transparent; }
-    @media (hover: hover) { a.entry:hover { background: var(--hover-bg); } }
+    a.entry:hover, a.entry:focus { outline: none; background: transparent; }
     a.entry:active { background: var(--hover-bg); }
     .entry.hidden, a.entry.hidden, a.entry.has-cover.hidden { display: none !important; }
 
@@ -815,7 +814,7 @@
   <div class="list-area" id="k-list">
     {% if books %}
       {% for book in books %}
-        <a class="entry{% if enable_covers %} has-cover{% endif %}" href="/download/{{ book.id }}.{{ book.ext | lower }}" onclick="openBookDetail({{ book.id }});return false;">
+        <a class="entry{% if enable_covers %} has-cover{% endif %}" href="javascript:void(0)" role="button" onclick="try{if(window.openBookDetail){window.openBookDetail({{ book.id }});}}catch(e){}return false;">
           <div class="entry-body">
             <div class="book-title">{{ book.title or ' ' }}</div>
             <div class="book-author">{{ book.author or ' ' }}</div>
@@ -1053,7 +1052,7 @@
     var dn = document.getElementById('bd-down');
     if (!sc || !pager || !up || !dn) return;
     var overflow = sc.scrollHeight > sc.clientHeight + 2;
-    pager.classList.toggle('visible', overflow);
+    pager.className = overflow ? 'bd-rail visible' : 'bd-rail';
     if (overflow) {
       up.disabled = sc.scrollTop <= 1;
       dn.disabled = sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 1;
@@ -1131,7 +1130,7 @@
     if (!bd || !sc) return;
 
     if (metaCache[key]) {
-      bd.classList.add('open');
+      bd.className = 'bd-backdrop open';
       renderBookDetail(metaCache[key]);
       return;
     }
@@ -1139,7 +1138,7 @@
     sc.innerHTML = '<div style="padding:32px 0;text-align:center;color:var(--ink-3);font-size:13px;">' + (IS_EN ? 'Loading…' : '加载中…') + '</div>';
     if (sn) sn.textContent = '';
     if (dl) { dl.href = '#'; dl.textContent = IS_EN ? 'Download' : '下载'; }
-    bd.classList.add('open');
+    bd.className = 'bd-backdrop open';
     syncPager();
 
     var xhr = new XMLHttpRequest();
@@ -1161,7 +1160,7 @@
   };
   window.closeBookDetail = function() {
     var bd = document.getElementById('bd-backdrop');
-    if (bd) bd.classList.remove('open');
+    if (bd) bd.className = 'bd-backdrop';
   };
   document.addEventListener('keydown', function(e) {
     if (e.key === 'Escape') window.closeBookDetail();
